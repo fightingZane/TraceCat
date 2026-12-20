@@ -58,15 +58,25 @@ const motion=(()=>{
    const scale=fit(box),start=fit(before),ratio=start/scale;
    const offset=j=>(box[j]+box[j+2]/2-before[j]-before[j+2]/2)*start;
    const x=offset(0),y=offset(1);
-   // Very distant regions should not fly past at unreadable speed.
-   if(!Number.isFinite(ratio)||ratio<.11||ratio>9||Math.abs(x)>w*5||Math.abs(y)>h*5){
+   const reading=!!svg.closest('#content')&&document.body.dataset.view!=='query';
+   const distance=Math.hypot(x/w,y/h);
+   if(!Number.isFinite(ratio)||!Number.isFinite(distance)||ratio<=0||(!reading&&(ratio<.11||ratio>9||distance>5))){
      enter(svg);done?.();return;
    }
    svg.classList.add('is-moving');
-   const animation=svg.animate([
-     {transform:'translate('+x+'px,'+y+'px) scale('+ratio+')'},
-     {transform:'translate(0,0) scale(1)'}
-   ],{duration:185,easing:'cubic-bezier(.25,.7,.22,1)'});
+   const transform=(a,b,k)=>'translate('+a+'px,'+b+'px) scale('+k+')';
+   const frames=[{transform:transform(x,y,ratio)}];
+   let duration=185;
+   if(reading){
+     duration=ratio<.65||ratio>1.6?435:325;
+     if(distance>1.2&&distance/ratio>1.2){
+       const k=Math.min(.88,ratio*.88,.95*ratio/distance);
+       frames.push({transform:transform(x*k/ratio/2,y*k/ratio/2,k),offset:.53});
+       duration=515;
+     }
+   }
+   frames.push({transform:transform(0,0,1)});
+   const animation=svg.animate(frames,{duration,easing:frames.length>2?'ease-in-out':'cubic-bezier(.24,.73,.2,1)'});
    flights.set(svg,{animation,box,scale,done});
    animation.onfinish=()=>{if(flights.get(svg)?.animation===animation)clear(svg,true)};
  }

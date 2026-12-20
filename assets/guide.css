@@ -1,0 +1,96 @@
+body:is([data-view=pair],[data-view=overview],[data-view=schematic]) #content{height:var(--study-space);min-height:370px}
+
+/* Card, leader and transport live in the viewport, outside transformed SVG layers. */
+.guide-ui{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5;font:16px/1.65 "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--txt);user-select:text}
+.guide-ui .guide-lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;overflow:hidden}
+.guide-card,.guide-bar{position:absolute;pointer-events:auto;border:1px solid var(--line);background:var(--card);box-shadow:0 12px 40px #04191f30,0 1px 4px #031b2022}
+.guide-ui .guide-card{display:flex;flex-direction:column;max-height:calc(100% - 100px);width:clamp(284px,26vw,395px);border-radius:15px;overflow:hidden;border-color:color-mix(in srgb,var(--ink) 44%,var(--line));padding:0;touch-action:auto}
+.guide-card>header{display:flex;position:static;align-items:center;justify-content:start;gap:10px;background:none;color:inherit;border:none;min-height:0;height:auto;padding:15px 15px 8px 17px;touch-action:none;cursor:grab;user-select:none;flex:none}
+.guide-card>header:active{cursor:grabbing}
+.guide-card>header i{background:var(--ink);color:#102530;font:700 15px/28px Consolas,monospace;font-style:normal;padding:0 7px;border-radius:8px;flex:none}
+.guide-card>header strong{font-size:clamp(17px,1.3vw,20px);line-height:1.4;flex:1}
+.guide-card button[data-guide=fold]{width:27px;height:27px;padding:0;background:transparent;color:var(--sub);font-size:19px;line-height:1;border:none}
+.guide-card.folded{width:max-content;max-width:84%}
+.guide-card.folded header{padding:10px 12px}
+.guide-copy{min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 18px 13px}
+.guide-copy p{font-size:16px;line-height:1.68;margin:2px 0 6px}
+.guide-copy button.guide-more{font-size:15px;font-weight:650;color:var(--accent);background:none;border:none;padding:3px 0}
+.guide-copy .guide-detail{border-top:1px solid var(--line);margin-top:7px;font-size:15px;line-height:1.64}
+.guide-detail :is(p,button){font-size:15px}
+.guide-detail h4{font-size:15px;margin:12px 0 3px;color:var(--accent)}
+.guide-detail .gd-wire{display:block;width:100%;text-align:left;margin:5px 0;background:var(--paper);font:14px/1.5 Consolas,"Microsoft YaHei",sans-serif}
+.gd-wire b{color:var(--net);margin-right:5px}
+.guide-detail .gd-context{margin:10px 0 2px;color:var(--accent)}
+.guide-ui .guide-bar{display:flex;align-items:center;gap:8px;left:50%;transform:translateX(-50%);bottom:13px;padding:6px 8px;border-radius:15px;white-space:nowrap;max-width:calc(100% - 10px)}
+.guide-bar button{font-size:15px;padding:7px 13px;border-radius:9px;flex-shrink:0}
+.guide-bar button:is([data-guide=focus],[data-guide=all]){border:none;color:var(--sub);padding-inline:9px}
+.guide-bar button[data-guide=prev]{background:var(--paper)}
+.guide-bar output{font:600 15px Consolas,"Microsoft YaHei UI",sans-serif;padding:0 4px;min-width:64px;text-align:center}
+.guide-dual .guide-card{width:min(630px,96%);max-height:34%}
+.guide-dual .guide-card>header{padding:9px 14px 4px}
+.guide-dual .guide-copy{padding:0 14px 9px}
+.guide-dual .guide-copy>p{display:inline;margin-right:13px}
+.guide-dual .guide-card.expanded{max-height:calc(100% - 90px)}
+body:has(#viewer[open]) .guide-ui :is(.guide-card,.guide-lead){display:none}
+:has(>svg.is-moving)>.guide-ui .guide-lead,.guide-ui:has(~.is-moving) .guide-lead{visibility:hidden}
+.guide-ui:has(.guide-card.expanded) .guide-lead{opacity:.85}
+@media(prefers-reduced-motion:no-preference){
+ .guide-lead path:nth-of-type(even){animation:gd-in .22s ease-out}
+ @keyframes gd-in{from{opacity:.5}to{opacity:1}}
+}
+@media(max-width:820px){
+ .guide-ui .guide-card{width:min(94%,570px);max-height:33%}
+ .guide-card>header{padding:8px 12px 2px;gap:7px}
+ .guide-card>header i{font-size:13px;line-height:24px}
+ .guide-card>header strong{font-size:16px}
+ .guide-copy{padding:0 12px 8px}
+ .guide-copy>p{display:inline;font-size:14px;line-height:1.5;margin-right:8px}
+ .guide-ui .guide-card.expanded{max-height:calc(100% - 72px)}
+ .guide-copy button.guide-more{font-size:14px}
+ .guide-ui .guide-bar{gap:4px;padding:5px;bottom:8px}
+ .guide-bar button,.guide-bar button:is([data-guide=focus],[data-guide=all]){font-size:13px;padding:6px}
+ .guide-bar output{font-size:13px;min-width:40px;padding:0}
+}
+@media(max-width:370px){.guide-bar [data-guide=focus]{display:none}}
+
+
+.gd-home,.gd-home .atlas{height:100%}
+.gd-home .atlas-field{height:100%;min-height:max(480px,calc(var(--rows)*84px + 30px));border-radius:14px;padding:clamp(12px,1.5vw,30px)}
+.gd-home .atlas-card{gap:4px;padding:clamp(8px,1.18vh,15px) 14px}
+.gd-home .at-ref{display:none}
+.gd-home .at-note{font-size:clamp(14px,1.15vw,16px);line-height:1.45}
+.gd-home .at-name b{font-size:clamp(16px,1.34vw,20px)}
+.gd-home .at-name i{font-size:14px;color:#0b1f25}
+.gd-board:not(.trip-full){position:relative;top:0;height:100%;display:flex;flex-direction:column}
+.gd-board .trip-map{aspect-ratio:auto;width:100%;flex:1;max-height:none;min-height:0}
+.gd-board .trip-map .trip-image{filter:saturate(.52) brightness(.65)}
+.gd-board .trip-map .trip-tags button{font-size:13px}
+.gd-tools{flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);overflow:auto;scrollbar-width:thin}
+.gd-tools button{flex:none;padding:5px 11px;font-size:15px}
+#trip-groups{color:var(--accent);border-color:transparent;background:var(--soft);max-width:32vw;text-overflow:ellipsis;overflow:hidden;text-wrap:nowrap}
+.gd-menu{position:absolute;z-index:7;top:55px;left:9px;width:min(350px,94%);height:auto;max-height:calc(100% - 70px);overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 12px 30px #001a2b36}
+.gd-menu .mind-tree{display:block;position:static;overflow:visible;max-height:none}
+.gd-menu .mind-trunk,.gd-menu .mind-steps{display:block;overflow:visible}
+.gd-menu .mind-title,.gd-menu .mind-group button{display:flex;white-space:normal;width:100%;font-size:15px}
+.gd-menu .mind-steps{margin-left:16px}
+.gd-menu .mind-steps button{display:block;text-align:left}
+.gd-menu .mind-steps small{display:block}
+.gd-board .trip-map .guide-ui .guide-lead{cursor:default}
+.gd-board:has(.gd-menu:not([hidden])) .guide-ui{visibility:hidden}
+.gd-board .trip-map .guide-card header{position:static}
+.gd-board.trip-full{overflow:hidden}
+.gd-board .trip-tags button,.gd-board .trip-tags i{pointer-events:none}
+.gd-board .trip-tags button{pointer-events:auto}
+@media(max-width:900px){
+ .gd-home .atlas-field{height:auto;min-height:100%}
+ .gd-home .at-note{font-size:13px}
+ .gd-tools{gap:5px;padding:6px;flex-wrap:wrap}
+ .gd-tools button{font-size:13px;padding:5px 7px}
+ #trip-groups{max-width:53vw}
+ .gd-menu{top:46px}
+ .gd-board .trip-map{min-height:0}
+}
+@media(max-height:685px) and (min-width:851px){
+ .gd-home .atlas-card{padding:7px 10px}
+ .gd-home .at-note{font-size:13px}
+}

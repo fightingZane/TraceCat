@@ -12,6 +12,7 @@ import legacy
 import outline
 import pro
 import render
+import sheet_regions
 
 
 def _read(path):
@@ -133,6 +134,7 @@ def parse(path: Path, output_dir: Path) -> list[dict]:
     output_dir.mkdir(parents=True, exist_ok=True)
     deadline = monotonic() + 18
     for data, pages, pcb in views:
+        data["sheetHints"] = sheet_regions.sheet_hints(pages)
         folder = Path(mkdtemp(prefix="view-", dir=output_dir))
         render.previews(data, docs, pages, pcb, folder, deadline)
     return [item[0] for item in views]

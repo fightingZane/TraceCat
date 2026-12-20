@@ -220,4 +220,42 @@ def example():
         project.write_bytes(archive())
         data, = parse(project, directory / "images")
         data.update(source=META["source"], redrawn=True)
-        return packet(data, study, lesson, directory / "images", META["id"], META["group"], TITLE, curated=True)
+        result = packet(data, study, lesson, directory / "images", META["id"], META["group"], TITLE, curated=True)
+
+    # Each stop consumes N consecutive nets in that module's walk. A shared
+    # connector may appear in several walks, but only once on the schematic.
+    result["guidePlan"] = [
+        [
+            ["电源的两端", 2, ["J1", "C1"],
+             "从 J1 的正端和负端各追一根线。C1 跨在它们之间，能减小短暂的电压波动。"],
+        ],
+        [
+            ["绿灯从哪里取电", 1, ["R1"],
+             "电源分出一路直接接到 R1。沿这一路走，途中不会经过按键。"],
+            ["限流并接回电源", 2, ["LED1", "R1"],
+             "R1 限制流过绿灯的电流。绿灯的负极接回电源负端，接通电源就有了完整的回路。"],
+        ],
+        [
+            ["按键控制哪一路", 1, ["SW1"],
+             "沿着另一条支路，先遇到按键 SW1。松开按键，黄灯的供电就从这里断开。"],
+            ["按下后电流怎么走", 2, ["R2", "SW1", "LED2"],
+             "按下 SW1，电流从按键的 2 脚流过 R2，再到黄灯的正极。R2 负责限流。"],
+            ["两盏灯在哪里汇合", 1, ["LED2", "LED1"],
+             "两盏灯的负极都接到 GND。松开 SW1，绿灯仍有自己完整的回路。"],
+        ],
+    ]
+    result["regionNotes"] = {SHEET: [
+        ["电源与电容", "J1 C1", "+5V GND",
+         "左侧的 J1 给两条支路供电，C1 帮助稳定供电电压。",
+         "C1 的两脚分别接到 +5V 和 GND。供电电压突然变化时，电容可以暂时储存或释放电荷。",
+         "点 C1 的两个引脚，核对它们分别连到 J1 的哪一脚。"],
+        ["常亮支路", "R1 LED1", "GREEN_A +5V GND",
+         "上方支路只有电阻和绿灯。接通电源，绿灯就能亮。",
+         "R1 和 LED1 串联，流过它们的电流一样大。R1 限制这个电流，按键不在这条支路上。",
+         "从 R1 的 2 脚沿 GREEN_A 找到 LED1 的正极，再看负极接回哪条线。"],
+        ["按键支路", "SW1 R2 LED2", "SW_OUT AMBER_A +5V GND",
+         "下方支路多了一个按键。按住 SW1，黄灯才会亮。",
+         "按下时，SW1 接通电源，电流经过 R2 和 LED2 回到 GND。松开后，这条路断开，绿灯的回路仍然完整。",
+         "沿 SW_OUT 从按键找到电阻，再沿 AMBER_A 找到黄灯。对照上方，哪一段多了一个开关？"],
+    ]}
+    return result

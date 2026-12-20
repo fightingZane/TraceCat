@@ -1,7 +1,7 @@
 // All geometry is in the project's own millimetres or schematic units. Pins
 // point to real part origins; their screen labels may shift to avoid collisions.
 const mapColors=['#ffbe63','#6ce4d3','#93b9ff','#ef9cbe','#b5e881','#bba9ff','#ff9566','#60dbf9','#ffe689'];
-let atlasObserver,atlasCleanup,boardScene,atlasDrawing;
+let atlasCleanup,boardScene,atlasDrawing;
 function atlasScene(){
  if(boardScene)return boardScene;
  const board=!schematic, loc=board?'xy':'sy', pi=board?3:2, unit=board?1:10;
@@ -111,7 +111,7 @@ function atlasItems(scene){
  sorted.forEach((z,j)=>z.side=j<split?'left':'right');
  return items;
 }
-function systems(){
+function systems(landing=false){
  const scene=atlasScene(), items=atlasItems(scene);
  atlasModel={items,scene};
  const count=items.filter(t=>!!t.r).length;
@@ -123,21 +123,21 @@ function systems(){
  const courses=automaticPaths();
  const more='<details class="at-study"><summary>按问题串起多个模块</summary>'+join(courses,([t,why,nums])=>'<section><h3>'+esc(t)+'</h3><p>'+esc(why)+'</p>'+join(nums.filter(j=>mods[j-1]),j=>gbtn(mods[j-1].title,j-1))+'</section>')+'</details>';
  return '<div class="atlas" data-mode="'+(scene.board?'pcb':'scheme')+'">'+
- '<div class="at-head"><h2>'+desc+'</h2><small>'+count+' / '+items.length+' 组已定位</small><span class="push"></span><button id="at-view">放大查图 ↗</button><button id="at-focus">专注看图</button></div>'+
- '<p class="at-help"><span class="at-desktop">悬停看范围，点击展开原理与追线。</span><span class="at-touch">点编号或说明读原理。</span>引线指向代表器件。'+note+'</p>'+
+ (landing?'':'<div class="at-head"><h2>'+desc+'</h2><small>'+count+' / '+items.length+' 组已定位</small><span class="push"></span><button id="at-view">放大查图 ↗</button><button id="at-focus">专注看图</button></div>'+
+ '<p class="at-help"><span class="at-desktop">悬停看范围，点击展开原理与追线。</span><span class="at-touch">点编号或说明读原理。</span>引线指向代表器件。'+note+'</p>')+
  '<div class="atlas-field" style="--rows:'+Math.max(left,right,1)+'">'+rail('left')+
- '<div class="atlas-board">'+(scene.centers.size?(atlasDrawing?'':scene.graphic):'<span>本页没有可定位的器件</span>')+'</div>'+rail('right')+
+ '<div class="atlas-board">'+(scene.centers.size?(!landing&&atlasDrawing?'':scene.graphic):'<span>本页没有可定位的器件</span>')+'</div>'+rail('right')+
  '<svg class="atlas-leads" aria-hidden="true"></svg><div class="atlas-points"></div>'+
  '<aside class="atlas-detail" aria-label="模块工作原理" hidden></aside></div>'+
- '<div class="at-goal"><strong>整板目标</strong><span>'+esc(study.goal)+'</span></div>'+more+'</div>';
+ (landing?'':'<div class="at-goal"><strong>整板目标</strong><span>'+esc(study.goal)+'</span></div>'+more)+'</div>';
 }
 
 let atlasModel;
-function mountAtlas(container=content){
+function mountAtlas(container=content,start){
  const {items,scene}=atlasModel;
  const root=container.querySelector('.atlas'),field=root.querySelector('.atlas-field');
  // Retain the geometry subtree only. Event listeners belong to the new field.
- if(atlasDrawing)field.querySelector('.atlas-board').append(atlasDrawing);
+ if(!start&&atlasDrawing)field.querySelector('.atlas-board').append(atlasDrawing);
  const svg=field.querySelector('.board-vector'),links=field.querySelector('.atlas-leads'),points=field.querySelector('.atlas-points');
  const detail=field.querySelector('.atlas-detail');
  let pinned=-1,hot=-1,activeIndex=-1,frame=0;
@@ -259,29 +259,38 @@ function mountAtlas(container=content){
     if(e.target.closest('[data-at-dismiss]')){showDetail(-1);return}
     if(e.target.closest('[data-at-locate]')){go({module:true});return}
     if(detail.contains(e.target))return;
+    if(start){
+      const part=e.target.closest('[data-atlas-r]')?.dataset.atlasR;
+      if(part){openInspector({r:part});return}
+      const group=which(e.target);
+      if(group>=0)start(group,svg);
+      return
+    }
     const i=which(e.target);
     if(i===-1&&pinned===-1)return;
     showDetail(i===pinned?-1:i)
  };
- $('at-view').onclick=()=>go(pinned<0?{}:{module:true});
+ if(!start)$('at-view').onclick=()=>go(pinned<0?{}:{module:true});
  function focusMode(set){
    root.classList.toggle('at-full',set);document.body.classList.toggle('atlas-full',set);
    $('at-focus').textContent=set?'退出专注':'专注看图';resize();
  }
- $('at-focus').onclick=()=>focusMode(!root.classList.contains('at-full'));
+ if(!start)$('at-focus').onclick=()=>focusMode(!root.classList.contains('at-full'));
  function escape(e){
   if(e.key!=='Escape'||V.open||upload.open)return;
   if(pinned>=0)showDetail(-1);
   else if(root.classList.contains('at-full'))focusMode(false)
  }
  document.addEventListener('keydown',escape);
- atlasObserver=new ResizeObserver(resize);
+ const atlasObserver=new ResizeObserver(resize);
  atlasObserver.observe(field);
  if(svg)atlasObserver.observe(svg);
  layout();
- atlasCleanup=()=>{
-   if(svg){svg.querySelector('.atlas-marks').replaceChildren();svg.remove();atlasDrawing=svg}
+ const cleanup=()=>{
+   if(!start&&svg){svg.querySelector('.atlas-marks').replaceChildren();svg.remove();atlasDrawing=svg}
    document.removeEventListener('keydown',escape);atlasObserver?.disconnect();cancelAnimationFrame(frame);
-   document.body.classList.remove('atlas-full');atlasCleanup=null;atlasModel=null
- }
+   if(!start){document.body.classList.remove('atlas-full');atlasCleanup=null;atlasModel=null}
+ };
+ if(!start)atlasCleanup=cleanup;
+ return cleanup;
 }

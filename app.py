@@ -13,7 +13,7 @@ import sys
 from desktop import open_app, open_secondary, open_browser
 import traceback
 from library import HOME,entries,webpage,import_file,dumps
-VERSION=8
+VERSION=9
 MAX_SIZE=64*1024**2
 gate=threading.Lock()
 

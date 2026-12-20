@@ -1,295 +1,484 @@
-// Schematic study is page-local. Geometry stays in the EDA coordinate system.
-// We transform the image into that same space, avoiding a second fit on resize.
+// A region belongs to one schematic page. Modules enter only when crossing to/from PCB.
 const sheetStudy = (() => {
   const sheets = D.sheets || [];
   const ok = a => a && Number.isFinite(a[0]) && Number.isFinite(a[1]);
+  const unique = items => [...new Set(items.filter(Boolean))];
   const pinPoints = r => Object.values(P[r].pins).map(v=>v[2]).filter(ok);
   const onPage = (r,page) => own(P,r) && P[r].page===page && (ok(P[r].sy)||pinPoints(r).length);
-  const pageParts = (m,page) => m.parts.filter(r=>onPage(r,page));
-  const entries = page => mods.map((m,i)=>({m,i,parts:pageParts(m,page)})).filter(x=>x.parts.length);
-  const brief = i => mods[i]?.title || '图纸内容';
-  const clean = a => [...new Set(a.filter(Boolean))];
-  const routeParts = m => (m.trace||[]).filter(v=>v.startsWith('p:')).map(v=>v.slice(2));
   const hasPins = n => own(E,n);
-  let pageNo = 0, idx = -1, focused = '', layer = 'auto', missing = false;
-  const frame = () => {
-    const page=sheets[pageNo], choices=entries(page);
-    const selected=choices.find(v=>v.i===idx)||choices.reduce((a,v)=>!a||v.parts.length>a.parts.length?v:a,null);
-    idx=selected?.i??-1;
-    const parts=selected?.parts || rs.filter(r=>onPage(r,page));
-    const m=selected?.m || {nets:[],trace:[],parts};
-    const present=new Set(parts);
-    const local = new Set(parts.flatMap(linesOf));
-    const segs=n=>val(val(S,n,{}),page,[]);
-    const tracked = (m.trace||[]).filter(v=>v.startsWith('n:')).map(v=>v.slice(2));
-    const main=clean([...tracked,...m.nets]).filter(n=>hasPins(n)&&local.has(n));
-    const ranked=clean([...routeParts(m),...parts]).filter(r=>present.has(r));
-    const signal = [...local].filter(n=>hasPins(n)&&segs(n).length && !/^(GND|AGND|PGND|VSS|0V)$/i.test(n));
-    const localRoutes = clean([...main,...signal.filter(n=>E[n].filter(([r])=>present.has(r)).length>1)]);
-    const hot=localRoutes.length?localRoutes:signal.slice(0,8);
-    const jumped = sheets.map((p,j)=>j!==pageNo&&pageParts(m,p).length?j:null).filter(j=>j!==null);
-    return {page,choices,parts,ranked,m,hot,main,jumped,segs,local};
-  };
-  function target(i,page,wire){
-    const m=mods[i];
-    let next=typeof page==='number'?page:sheets.indexOf(page);
-    if(!sheets[next]){
-      let best=0;
-      sheets.forEach((name,j)=>{
-        const pp=m?pageParts(m,name):[];
-        const n=pp.length+(wire&&pp.some(r=>linesOf(r).includes(wire))?rs.length+1:0);
-        if(n>best){best=n;next=j}
+  const pages = new Map();
+  const palette = ['#087969','#326ab8','#975a14','#7355aa','#a63c66','#326e90'];
+  const tint = i => palette[i % palette.length];
+  let pageIndex=true, pageNo=0, regionNo=0, focused='', layer='auto', missing=false, origin=-1;
+
+  function regions(page){
+    if(pages.has(page))return pages.get(page);
+    const choices=[];
+    for(const data of val(D.regions||{},page,[])){
+      const parts=unique(data.parts).filter(r=>onPage(r,page));
+      if(parts.length)choices.push({...data,parts});
+    }
+    if(!choices.length){
+      const parts=rs.filter(r=>onPage(r,page));
+      if(parts.length)choices.push({
+        title:page,parts,nets:[],source:'整页',
+        purpose:'本页有 '+parts.length+' 个可定位的元件，未读到可靠的分区。',
+        how:'从图纸中的器件和引脚查看它们的接线。'
       });
     }
-    pageNo=sheets[next]?next:0;
-    missing=!!m && !sheets.some(s=>pageParts(m,s).length);
-    idx=missing?-1:Number(i);
-    focused=wire&&!missing&&m&&pageParts(m,sheets[pageNo]).some(r=>linesOf(r).includes(wire))?'n:'+wire:'';
-    layer='auto';
+    pages.set(page,choices);
+    return choices;
   }
-  function pageBar(f){
-    return '<div class="sh-bar"><b>图纸页</b><div class="sh-pages">'+join(sheets,(p,i)=>
-      '<button data-sh-page="'+i+'" aria-pressed="'+(i===pageNo)+'"><span>'+number(i)+'</span>'+esc(p)+'</button>')+
-      '</div><small>'+rs.filter(r=>onPage(r,f.page)).length+' 个零件 · '+keys(S).filter(n=>f.segs(n).length).length+' 组有线段的网络</small></div>'+
-      (f.choices.length?'<div class="sh-bar sh-functions"><b>看功能</b><div class="sh-pages">'+join(f.choices,({i})=>
-        '<button data-sh-mod="'+i+'" title="'+esc(mods[i].title)+'" aria-pressed="'+(idx===i)+'">'+esc(brief(i))+'</button>')+'</div></div>':'');
+
+  function counterpart(){
+    const region=regions(sheets[pageNo])[regionNo];
+    if(!region)return -1;
+    const parts=new Set(region.parts);
+    const picked=focused.startsWith('p:')?focused.slice(2):'';
+    const wire=focused.startsWith('n:')?focused.slice(2):'';
+    let best=0,index=-1;
+    mods.forEach((m,i)=>{
+      const count=m.parts.filter(r=>parts.has(r)).length;
+      if(!count)return;
+      const score=count + (origin===i?rs.length:0) +
+        (m.parts.includes(picked)||wire&&m.trace?.includes('n:'+wire)?2*rs.length:0);
+      if(score>best){best=score;index=i}
+    });
+    return index;
   }
-  function spot(t,k){
-    return '<button class="sh-spot '+(t==='p'?'forPart':'forNet')+'" data-sh-spot="'+t+':'+esc(k)+'" title="在原理图中定位 '+esc(k)+'">'+esc(k)+'</button>';
+
+  // Preserve the incoming net if that module has a matching endpoint on this page.
+  function target(i,page,wire){
+    const allowed=typeof page==='number'?page:sheets.indexOf(page);
+    const src=mods[i], group=new Set(src?.parts||[]);
+    const refs=new Set((val(E,wire,[])).map(row=>row[0]));
+    pageIndex=false;
+    pageNo=sheets[allowed]?allowed:0;regionNo=0;focused='';origin=i;
+    let best=0;
+    sheets.forEach((p,j)=>{
+      if(sheets[allowed]&&allowed!==j)return;
+      regions(p).forEach((region,k)=>{
+        const shared=region.parts.filter(r=>group.has(r));
+        if(!shared.length)return;
+        const hits=shared.filter(r=>refs.has(r)).length;
+        const score=shared.length+hits*(rs.length+1);
+        if(score>best){
+          best=score;pageNo=j;regionNo=k;focused=hits?'n:'+wire:'';
+        }
+      });
+    });
+    missing=!!src&&!best;
   }
-  function detail(f){
-    const {page,m,ranked,main,parts,jumped}=f;
-    if(idx<0)return '<h3>本页未匹配到功能模块</h3><p>可放大图纸查看，缺少连接记录的部分无法自动关联。</p>';
-    const onThisPage=tok=>tok[0]==='p'?parts.includes(tok.slice(2)):f.local.has(tok.slice(2))&&hasPins(tok.slice(2));
-    // Never join two separated trace fragments into an invented connection.
-    const runs=[[]];
-    for(const t of (m.trace||[])){if(onThisPage(t))runs[runs.length-1].push(t);else if(runs[runs.length-1].length)runs.push([])}
-    let route=runs.sort((a,b)=>b.length-a.length)[0];
-    if(route.length<2){
-      const n=main[0]||f.hot[0];
-      const rr=ranked.filter(r=>linesOf(r).includes(n));
-      route=n&&rr.length?['p:'+rr[0],'n:'+n,...(rr.length>1?['p:'+rr[1]]:[])]:[];
-    }
-    const text=m.how;
-    const hasPCB=!schematic&&parts.some(r=>P[r].xy);
-    const cross=jumped.length?'<div class="sh-cross"><small>这个功能还出现在</small>'+join(jumped,j=>
-        '<button data-sh-cross="'+j+'">'+esc(sheets[j])+' ↗</button>')+'</div>':'';
-    const nets=clean([...main,...f.hot]).filter(n=>hasPins(n));
-    return '<div class="sh-intro"><div class="eyebrow">模块 '+number(idx)+'　·　'+esc(m.confidence||'推断')+'</div>'+
-      '<h3>'+esc(m.title)+'</h3><p>'+esc(m.purpose)+'</p></div>'+
-      '<div class="sh-directions"><div><b>输入</b>'+esc(m.input)+'</div><div><b>输出</b>'+esc(m.output)+'</div></div>'+
-      '<h4>这页怎么看？</h4><p>'+esc(text)+'</p>'+
-      (route.length?'<h4>在图上逐个定位</h4><div class="sh-route">'+route.map(t=>spot(t[0],t.slice(2))).join('<i>›</i>')+'</div><small>按顺序点亮。顺序表示读图步骤，不代表电流方向。</small>':'')+
-      (hasPCB?'<button class="primary sh-wide" data-mod="'+idx+'">回到 PCB 对照这个模块 ↗</button>':'<div class="alert">这一页没有可对应的 PCB 位置。仅按图上的连线讲解。</div>')+
-      cross+'<h4>本页器件 <small>'+parts.length+' 个</small></h4>'+
-      '<div class="sh-parts">'+join(ranked.slice(0,3),r=>'<div>'+ref(r)+'<p>'+esc(partText(r))+'</p></div>')+'</div>'+
-      (ranked.length>3?panelFold('其余器件',ranked.length-3,partRows(ranked.slice(3))):'')+
-      (nets.length?'<h4>相关网络</h4>'+chipGroup(nets,net):'')+
-      (m.check?'<div class="note"><b>自己查一查</b>　'+esc(m.check)+'</div>':'');
-  }
+
   function html(){
-    if(!sheets.length)return '<div class="note">当前板图没有可匹配的原理图页。可以从功能导览和焊盘网络开始查。</div>';
-    const f=frame();
-    const miss=rs.filter(r=>!P[r].sy && P[r].xy);
-    return '<section id="sheetStudy">'+(missing?'<div class="alert">所选模块没有配对的图纸，以下显示可核对的其他模块。</div>':'')+
-      pageBar(f)+'<div class="sh-work"><div class="sh-board">'+
-      '<div class="sh-tools"><button data-sh-tool="minus" aria-label="缩小">−</button><button data-sh-tool="plus" aria-label="放大">＋</button>'+
-      '<button data-sh-tool="fit">整页</button><button data-sh-tool="focus">看本段</button><span class="push"></span>'+
-      (own(I,f.page)&&D.align?.[f.page]?'<button data-sh-tool="layer">'+(layer==='simple'?'看图纸':'看简图')+'</button>':'')+
-      '<button data-sh-tool="highlight" aria-pressed="true">高亮</button><button data-sh-tool="expand" title="放大工作区">放大图纸 ↗</button></div>'+
-      '<div class="sh-canvas"><svg id="shDrawing" tabindex="0" aria-label="原理图，可拖动和缩放"></svg></div>'+
-      '<div class="sh-caption"><span class="sh-dot"></span>本段器件 <span class="sh-dot sh-orange"></span>关键连线 <span class="push"></span><small id="shSource"></small></div>'+
-      '<div id="shInspect"></div></div><aside class="sh-detail">'+detail(f)+'</aside></div>'+
-      (miss.length?'<details class="sh-missing"><summary>'+miss.length+' 个板上零件未匹配原理图，已排除在本页定位之外</summary>'+chipGroup(miss,ref)+'</details>':'')+
-      '</section>';
+    if(!sheets.length)return '<div class="note">当前工程没有可匹配的原理图页。</div>';
+    const tool=(name,title,label=title)=>'<button data-sh-tool="'+name+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>';
+    return '<section id="sheetStudy"><div class="sh-board">'+
+      '<div class="sh-toolbar"><div class="sh-pages" role="group" aria-label="图纸页">'+
+        join(sheets,(p,i)=>'<button data-sh-page="'+i+'" title="'+esc(p)+'"><span>'+number(i)+'</span>'+esc(p)+'</button>')+
+      '</div><div class="sh-tools">'+
+        '<select id="shRegion" aria-label="本页分区"></select>'+
+        tool('minus','缩小','−')+tool('plus','放大','＋')+tool('fit','整页')+tool('focus','本区')+
+        '<button class="sh-extra" aria-label="图纸显示设置" aria-expanded="false" data-sh-tool="options">•••</button>'+
+        '<div class="sh-extra-panel">'+tool('layer','看简图')+tool('highlight','高亮')+tool('expand','专注看图')+'</div>'+
+      '</div></div>'+
+      '<div class="sh-canvas"><svg id="shDrawing" tabindex="0" aria-label="原理图，可点选器件、引脚和导线，拖动平移，滚轮缩放"></svg>'+
+        '<div id="shPins"></div><div id="shStatus" role="status" hidden></div></div>'+
+    '</div></section>';
   }
-  function paint(root,f){
-    const svg=root.querySelector('#shDrawing');
-    const {page,parts,ranked,main,hot,segs}=f;
+
+  const pathOf = lines => join(lines,([x,y,u,z])=>'M'+x+' '+y+'L'+u+' '+z);
+  const stroke = d => 'd="'+d+'" vector-effect="non-scaling-stroke"';
+  const corners = ([x,y,w,h])=>[[x,y],[x+w,y+h]];
+  const ring = ([x,y,w,h],cls)=>rect(x+w/2,y+h/2,w,h,'transparent','class="'+cls+'" vector-effect="non-scaling-stroke"');
+
+  // Keep the paper and hit targets mounted while moving between regions.
+  function prepare(svg,page){
     const transform=val(D.align||{},page);
-    const photo=layer!=='simple'&&own(I,page)&&ok(transform)&&transform[2]>0;
-    const pgParts=rs.filter(r=>onPage(r,page));
-    const pgNets=keys(S).filter(n=>segs(n).length);
-    const selected=new Set(parts);
-    const pickedNet=focused.startsWith('n:')?focused.slice(2):'';
-    const pickedRef=focused.startsWith('p:')?focused.slice(2):'';
-    const selectedNets=new Set(pickedNet?[pickedNet]:pickedRef?linesOf(pickedRef).filter(n=>!/^(GND|VSS|AGND|PGND)$/i.test(n)):hot);
-    const all=[], group=[], zoomTo=[];
-    let picture='', base='', wires='', outline='', pins='', hits='';
-    const path=(points,cls,token='')=>'<path d="'+points+'" class="'+cls+'" vector-effect="non-scaling-stroke"'+(token?' data-sh-spot="n:'+esc(token)+'"><title>'+esc(token)+'</title></path>':'/>');
+    const canShow=own(I,page)&&ok(transform)&&transform[2]>0;
+    const photo=layer!=='simple'&&canShow;
+    const all=[], boxes=new Map(), wires=new Map(), pads=[];
+    let picture='', base='', hits='', pinHits='';
     if(photo){
       const [id,w,h]=I[page], [tx,ty,scale]=transform;
       picture='<use href="#img'+id+'" transform="scale('+(1/scale)+') translate('+(-tx)+' '+(-ty)+')" pointer-events="none"/>';
       all.push([-tx/scale,-ty/scale],[(w-tx)/scale,(h-ty)/scale]);
     }
-    for(const n of pgNets){
-      const light=selectedNets.has(n);
-      let line='';
-      for(const [x,y,X,Y] of segs(n)){
-        if(![x,y,X,Y].every(Number.isFinite))continue;
-        if(!photo)all.push([x,y],[X,Y]);
-        if(pickedNet===n)zoomTo.push([x,y],[X,Y]);
-        line+='M'+x+' '+y+'L'+X+' '+Y;
+    for(const n of keys(S)){
+      const segs=val(S[n],page,[]).filter(([x,y,u,z])=>[x,y,u,z].every(Number.isFinite)&&(x!==u||y!==z));
+      if(!segs.length)continue;
+      const d=pathOf(segs);
+      wires.set(n,{segs,d});
+      if(!photo){
+        for(const [x,y,u,z] of segs)all.push([x,y],[u,z]);
+        base+='<path class="sh-stroke" '+stroke(d)+'/>';
       }
-      if(!line)continue;
-      if(!photo)base+=path(line,'sh-stroke');
-      if(light)wires+=path(line,'sh-light sh-wire'+(pickedNet===n?' chosen':''));
-      if(hasPins(n))hits+=path(line,'sh-target sh-curve',n);
+      if(hasPins(n))hits+='<path class="sh-curve" '+stroke(d)+' data-sh-spot="n:'+esc(n)+'"><title>'+esc(n)+'</title></path>';
     }
-    const order=pgParts.map(r=>{
-      const points=pinPoints(r);if(ok(P[r].sy))points.push(P[r].sy);
-      return {r,points,box:bounds(points,5,18)};
-    }).sort((a,b)=>b.box[2]*b.box[3]-a.box[2]*a.box[3]);
-    for(const {r,points,box:[x,y,w,h]} of order){
-      const cx=x+w/2,cy=y+h/2, member=selected.has(r);
-      if(!photo)all.push([x,y],[x+w,y+h]);
-      if(member)group.push([x,y],[x+w,y+h]);
-      if(r===pickedRef)zoomTo.push([x,y],[x+w,y+h]);
-      let linked=false, localPins='';
-      for(const [pn,v] of Object.entries(P[r].pins)){
-        const at=v[2];if(!ok(at))continue;
-        const [u,z]=at, found=selectedNets.has(v[0]);
-        if(pickedNet && pickedNet===v[0]){linked=true;zoomTo.push(at)}
-        if(!photo) localPins+=dot(u,z,1.6,'#376960');
-        if(found && (member||pickedNet||pickedRef))pins+=dot(u,z,2.3,'#f47a14','class="sh-light" stroke="#a44700" stroke-width="0.6"');
+    const order=rs.filter(r=>onPage(r,page)).map(r=>{
+      const points=pinPoints(r);
+      if(ok(P[r].sy))points.push(P[r].sy);
+      return [r,bounds(points,5,18)];
+    }).sort(([,a],[,b])=>b[2]*b[3]-a[2]*a[3]);
+    for(const [r,box] of order){
+      const [x,y,w,h]=box;
+      boxes.set(r,box);
+      if(!photo){
+        all.push(...corners(box));
+        base+=rect(x+w/2,y+h/2,w,h,'#f8fcfa','stroke="#7c9a92" stroke-width=".8"')+
+          textAt(x+w/2,y+h/2,Math.min(9,w/(r.length*.66+1)),r,'#153835');
       }
-      if(!photo)base+=rect(cx,cy,w,h,'#f8fcfa','stroke="#7c9a92" stroke-width=".8"')+textAt(cx,cy,Math.min(9,w/(r.length*.66+1)),r,'#153835')+localPins;
-      if((!focused&&member)||linked||r===pickedRef){
-        const strong=r===pickedRef||(!focused&&ranked[0]===r);
-        outline+=rect(cx,cy,w,h,'#14c29a15','class="sh-light sh-border'+(strong?' chosen':'')+'" vector-effect="non-scaling-stroke"');
+      hits+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" class="sh-symbol" data-sh-spot="p:'+esc(r)+'"><title>'+esc(r)+' · '+esc(label(r))+'</title></rect>';
+      for(const [pin,[n,,point]] of Object.entries(P[r].pins)){
+        if(!ok(point))continue;
+        const [u,z]=point;
+        pads.push({r,pin,n,point});
+        if(!photo)base+=dot(u,z,1.6,'#376960');
+        pinHits+='<circle cx="'+u+'" cy="'+z+'" r="3.2" class="sh-pin" data-sh-spot="p:'+esc(r)+'" data-sh-pin="'+esc(pin)+'"><title>'+esc(r+'.'+pin+'  '+(n||''))+'</title></circle>';
       }
-      hits+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" class="sh-target sh-symbol" data-sh-spot="p:'+esc(r)+'"><title>'+esc(r)+' · '+esc(label(r))+'</title></rect>';
     }
-    svg.innerHTML=picture+base+'<g pointer-events="none">'+outline+wires+pins+'</g>'+hits;
-    const full=bounds(all,photo?0:20,30);
-    const focusedBox=zoomTo.length?bounds(zoomTo,36,160):group.length?bounds(group,33,180):full;
-    root.querySelector('#shSource').textContent=(photo?(D.redrawn?'坐标重绘':'工程预览 · 位置近似'):'位置简图')+' · 拖动平移，滚轮缩放';
-    const inspect=root.querySelector('#shInspect');
-    if(pickedRef){
-      const nets=linesOf(pickedRef).filter(hasPins);
-      inspect.innerHTML='<div class="sh-selection">'+ref(pickedRef)+'<b>'+esc(label(pickedRef))+'</b><button data-sh-tool="focus">返回本段</button></div><p>'+esc(partText(pickedRef))+'</p><div class="sh-route">'+join(nets.slice(0,7),n=>spot('n',n))+(nets.length>7?'<small>点绿色位号查全部引脚</small>':'')+'</div>';
-    }else if(pickedNet){
-      const ends=(val(E,pickedNet,[])).filter(([r])=>onPage(r,page));
-      inspect.innerHTML='<div class="sh-selection">'+net(pickedNet)+'<b>本页 '+ends.length+' 个引脚</b><button data-sh-tool="focus">返回本段</button></div><p>'+esc(val(D.explain.nets,pickedNet)||'点蓝色线名查看这组连接的全部端点。')+'</p>'+
-      (segs(pickedNet).length?'':'<small>未找到独立线段，只标出能定位的端点。</small>')+
-      '<div class="sh-route">'+join(ends.slice(0,8),([r,p])=>ref(r,p))+(ends.length>8?'<small>点蓝色线名查全部端点</small>':'')+'</div>';
-    }else{
-      inspect.innerHTML='<span>点图上的器件或导线可单独定位，再点位号或线名查详情。'+(!hot.some(n=>segs(n).length)?' 这段未找到可高亮的导线，请对照引脚表。':'')+'</span>';
+    const choices=regions(page).map((region,i)=>{
+      const area=bounds(region.parts.flatMap(r=>corners(boxes.get(r))),13,38);
+      return {...region,i,area};
+    });
+    svg.innerHTML=picture+base+'<g id="shLights" pointer-events="none"></g><g id="shPick" pointer-events="none"></g>'+hits+pinHits;
+    return {page,boxes,wires,pads,choices,canShow,photo,full:bounds(all,photo?0:20,30)};
+  }
+
+  // A label such as +5V can recur many times. Follow only recorded segments
+  // connected to pins here, then crop the highlight to this local drawing.
+  function nearby(lines,pins,box){
+    const [x,y,w,h]=box;
+    const edges=lines.filter(([a,b,c,d])=>Math.min(a,c)<=x+w&&Math.max(a,c)>=x&&Math.min(b,d)<=y+h&&Math.max(b,d)>=y);
+    const touches=([a,b,c,d],[u,v])=>{
+      const s=c-a,t=d-b,k=clip(((u-a)*s+(v-b)*t)/(s*s+t*t),0,1);
+      return Math.hypot(u-a-k*s,v-b-k*t)<.15;
+    };
+    const points=pins.slice(), result=[];
+    while(points.length&&edges.length){
+      const p=points.pop();
+      for(let i=edges.length-1;i>=0;i--){
+        if(!touches(edges[i],p))continue;
+        const [line]=edges.splice(i,1);
+        result.push(line);
+        points.push(line.slice(0,2),line.slice(2,4));
+      }
     }
-    root.querySelectorAll('.sh-spot').forEach(el=>el.classList.toggle('sel',el.dataset.shSpot===focused));
-    return {full,focusedBox};
+    return result;
+  }
+
+  function highlight(scene,region){
+    const {parts,area}=region, members=new Set(parts);
+    const wire=focused.startsWith('n:')?focused.slice(2):'';
+    const part=focused.startsWith('p:')?focused.slice(2):'';
+    const local=scene.pads.filter(p=>members.has(p.r)&&p.n);
+    const preferred=unique([wire,...region.nets]).filter(n=>hasPins(n)&&local.some(p=>p.n===n));
+    const names=preferred.length?preferred:unique(local.map(p=>p.n)).filter(hasPins);
+    const selected=new Set(wire?[wire]:part?linesOf(part):names);
+    const [x,y,w,h]=area, frame=[x-20,y-20,w+40,h+40];
+    let ink='',marks='';
+    for(const n of selected){
+      const trace=scene.wires.get(n);
+      if(!trace)continue;
+      const lines=nearby(trace.segs,local.filter(p=>p.n===n).map(p=>p.point),frame);
+      if(lines.length)ink+='<path class="sh-wire" data-sh-wire="'+esc(n)+'" '+stroke(pathOf(lines))+'/>';
+    }
+    const ends=local.filter(p=>selected.has(p.n));
+    for(const p of ends)marks+=dot(...p.point.slice(0,2),2,'#fc8621','stroke="#954404" stroke-width=".5"');
+    const linked=unique(ends.map(p=>p.r));
+    const anchor=part||(wire?parts.find(r=>linked.includes(r)):null)||parts[0];
+    const lit=join(parts,r=>ring(scene.boxes.get(r),'sh-border'+(anchor===r||wire&&linked.includes(r)?' chosen':'')));
+    const [sx,sy,sw,sh]=scene.full;
+    // Keep the complete sheet available for context. The clear area follows the
+    // whole group, not an isolated symbol or a far-away branch with the same name.
+    const veil='<path class="sh-veil" fill-rule="evenodd" d="M'+(sx-150)+' '+(sy-150)+'h'+(sw+300)+'v'+(sh+300)+'h'+(-sw-300)+'z'+
+      'M'+(x-24)+' '+(y-18)+'h'+(w+53)+'v'+(h+36)+'h'+(-w-53)+'z"/>';
+    $('shLights').innerHTML=veil+'<defs><clipPath id="shCrop"><rect x="'+frame[0]+'" y="'+frame[1]+'" width="'+frame[2]+'" height="'+frame[3]+'"/></clipPath></defs>'+
+      lit+'<g clip-path="url(#shCrop)">'+ink+'</g>'+marks;
+    const points=part?corners(scene.boxes.get(part)):wire?linked.flatMap(r=>corners(scene.boxes.get(r))):[];
+    return {anchor,names,hasWires:!!ink,box:bounds(points.length?points:corners(area),34,160)};
+  }
+
+  function details(scene,region,data){
+    const spot=(type,key)=>'<button class="chip'+(type==='n'?' net':'')+'" data-sh-spot="'+type+':'+esc(key)+'">'+esc(key)+'</button>';
+    const related=unique(region.parts.flatMap(linesOf)).filter(hasPins);
+    const networks=unique([...data.names,...related]);
+    function chips(items,type,count,label){
+      const group=list=>'<div class="sh-route">'+join(list,k=>spot(type,k))+'</div>';
+      return group(items.slice(0,count))+(items.length<=count?'':'<details><summary>其余 '+(items.length-count)+' '+label+'</summary>'+group(items.slice(count))+'</details>');
+    }
+    const links=sheets.flatMap((p,i)=>p===scene.page?[]:data.names.filter(n=>val(E,n,[]).some(([r])=>onPage(r,p))).map(n=>[i,n]));
+    const link=counterpart();
+    const back=!schematic&&link>=0&&region.parts.some(r=>P[r].xy);
+    return '<div class="sh-principle">'+
+      (region.how?'<p>'+esc(region.how)+'</p>':'')+
+      (region.check?'<b>看图验证</b><p>'+esc(region.check)+'</p>':'')+
+      '<b>本区器件</b>'+chips(region.parts,'p',10,'个器件')+
+      (networks.length?'<b>相连网络</b>'+chips(networks,'n',Math.min(8,data.names.length||6),'条网络'):'')+
+      (!data.hasWires?'<p>没有匹配到本区导线，只标出可定位的器件和引脚。</p>':'')+
+      (links.length?'<b>同名线还出现在哪页</b><div class="sh-route">'+join(links,([i,wire])=>
+        '<button class="chip net" data-sh-cross="'+i+'" data-sh-wire="'+esc(wire)+'">'+esc(sheets[i])+' · '+esc(wire)+' ↗</button>'
+      )+'</div>':'')+
+      (back&&!focused?'<button class="sh-wide" data-mod="'+link+'">在 PCB 上看相关电路 ↗</button>':'')+
+      '<small>'+esc(region.source)+(scene.photo?(D.redrawn?' · 图纸重绘':' · 原图位置近似'):' · 位置简图')+'</small></div>';
   }
   function mount(){
     const root=$('sheetStudy');if(!root)return;
     const events=new AbortController();
     const listen=(el,name,fn,extra={})=>el.addEventListener(name,fn,{signal:events.signal,...extra});
-    let svg,frameData,view,limits,down=null,dragged=false,wide=false;
-    function set(b,smooth=true){view=b;motion.view(svg,b,smooth)}
-    function takeOver(){view=motion.stop(svg)||view}
+    const svg=$('shDrawing'), canvas=svg.parentElement, picker=$('shRegion'), badges=$('shPins'), status=$('shStatus');
+    const tool=name=>root.querySelector('[data-sh-tool="'+name+'"]');
+    let scene,view,down=null,dragged=false,wide=false,overview=false,automatic=true,detail=null;
+    let lastWidth=canvas.clientWidth,lastHeight=canvas.clientHeight;
+    const current=()=>scene.choices[regionNo];
+    const g=guideOverlay(canvas,{
+      prev:()=>choose(regionNo-1),next:()=>choose(regionNo+1),focus:()=>choose(regionNo),
+      all:()=>whole(),label:'分区'
+    });
+
+    function position(){
+      if(!overview){g.place();return}
+      const mat=svg.getScreenCTM();
+      if(!mat)return;
+      const outer=canvas.getBoundingClientRect(), taken=[];
+      const mobile=outer.width<690;
+      for(const b of badges.children){
+        const [x,y,w,h]=scene.choices[+b.dataset.shJump].area;
+        const {x:cx,y:cy}=new DOMPoint(x,y).matrixTransform(mat);
+        b.hidden=cx+w*mat.a<outer.left||cx>outer.right||cy+h*mat.d<outer.top||cy>outer.bottom;
+        if(b.hidden)continue;
+        let left=cx-outer.left,top=cy-outer.top-b.offsetHeight+3;
+        const width=b.offsetWidth, height=b.offsetHeight;
+        left=clip(left,3,outer.width-width-3);
+        top=clip(top,3,outer.height-height-3);
+        for(let attempt=0;attempt<8&&taken.some(box=>Math.abs(box[0]-left)<(mobile?30:Math.max(width,box[2]))&&Math.abs(box[1]-top)<height+3);attempt++)
+          top=clip(top+(height+4),3,outer.height-height-3);
+        taken.push([left,top,width]);
+        b.style.translate=left+'px '+top+'px';
+      }
+    }
+    function set(box,smooth=true){
+      view=box;
+      motion.view(svg,box,smooth,position);
+    }
+    function takeOver(){
+      view=motion.stop(svg)||view;
+      position();
+    }
+    function resize(){
+      if(!scene||(lastWidth===canvas.clientWidth&&lastHeight===canvas.clientHeight))return;
+      lastWidth=canvas.clientWidth;lastHeight=canvas.clientHeight;
+      if(automatic)set(overview?scene.full:g.fit(svg,detail.box),false);
+      else position();
+    }
     function size(factor,point=null){
+      automatic=false;
       const [x,y,w,h]=view;
       const pt=point||{x:x+w/2,y:y+h/2};
-      const k=clip(w*factor,limits.full[2]/160,limits.full[2]*3)/w;
+      const k=clip(w*factor,scene.full[2]/160,scene.full[2]*3)/w;
       set([pt.x+(x-pt.x)*k,pt.y+(y-pt.y)*k,w*k,h*k],!point);
     }
-    function draw(recenter=true){
-      takeOver();
-      limits=paint(root,frameData);
-      motion.enter($('shInspect'));
-      const back=root.querySelector('.sh-wide[data-mod]');
-      if(back){
-        const match=focused.startsWith('n:')&&frameData.m.trace.includes(focused);
-        back.dataset.returnNet=match?focused.slice(2):'';
-        back.textContent=match?'在 PCB 上追 '+focused.slice(2)+' ↗':'回到 PCB 对照这个模块 ↗';
-      }
-      if(recenter)set(limits.focusedBox);
-      svg.classList.remove('sh-hide');
-      root.querySelector('[data-sh-tool="highlight"]').setAttribute('aria-pressed','true');
+    function anchor(){
+      const mat=svg.getScreenCTM();
+      const box=scene.boxes.get(detail.anchor);
+      if(!box||!mat)return [];
+      const [x,y,w,h]=box;
+      const pos=canvas.clientWidth<790?new DOMPoint(x+w*.3,y+h):new DOMPoint(x+Math.min(w*.08,4),y);
+      const p=pos.matrixTransform(mat);
+      return [p.x,p.y];
     }
-    function show(redraw=true){
-      const samePage=redraw&&frameData?.page===sheets[pageNo];
-      if(redraw){
-        takeOver();
-        const t=document.createElement('template');t.innerHTML=html();
-        root.replaceChildren(...t.content.firstElementChild.childNodes);
+    function statusLine(){
+      let text='';
+      if(!scene.choices.length)text='本页没有可定位的器件，可查看整页。';
+      else if(missing)text='该模块没有对应图纸，现按本页分区展示。';
+      else if(focused){
+        const back=counterpart(), wire=focused.slice(2);
+        text='<span id="shInspect"><span class="sh-selection">'+net(wire)+'</span></span>'+
+          '<button data-sh-tool="clear">返回分区</button>'+
+          (back>=0&&!schematic?'<button class="sh-wide" data-mod="'+back+'" data-return-net="'+esc(wire)+'">回到 PCB ↗</button>':'');
       }
-      frameData=frame();
-      svg=root.querySelector('#shDrawing');
-      if(samePage&&view)set(view,false);
-      draw();
-      if(redraw){motion.enter(root.querySelector('.sh-detail'));if(!samePage)motion.enter(svg)}
-      const current=root.querySelectorAll('.sh-pages [aria-pressed=true]');
-      for(const button of current){
-        const rail=button.parentElement;
-        rail.scrollLeft=Math.max(0,button.getBoundingClientRect().left-rail.getBoundingClientRect().left-30);
+      status.innerHTML=text;status.hidden=!text;
+    }
+    function whole(smooth=true){
+      pageIndex=true;closeInspector();overview=true;automatic=true;focused='';g.hide();
+      picker.value='-1';badges.hidden=false;
+      $('shLights').innerHTML=join(scene.choices,({i,area:[x,y,w,h]})=>
+        '<rect class="sh-area" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" stroke="'+tint(i)+'" fill="'+tint(i)+'" vector-effect="non-scaling-stroke"/>');
+      badges.innerHTML=join(scene.choices,({i,title})=>
+        '<button data-sh-jump="'+i+'" title="'+esc(title)+'" aria-label="'+esc(title)+'" style="--zone:'+tint(i)+'">'+
+        '<b>'+number(i)+'</b><span>'+esc(title)+'</span></button>');
+      statusLine();
+      set(scene.full,smooth);
+    }
+    function focus(smooth=true){
+      if(!current()){whole(smooth);return}
+      pageIndex=false;automatic=true;overview=false;badges.hidden=true;
+      const section=current();
+      detail=highlight(scene,section);
+      picker.value=String(regionNo);
+      statusLine();
+      g.show({
+        index:regionNo,total:scene.choices.length,title:section.title,
+        summary:section.purpose,detail:details(scene,section,detail),anchor,
+        color:tint(regionNo),allText:'整页'
+      });
+      set(g.fit(svg,detail.box),smooth);
+    }
+    function choose(i){
+      if(!scene.choices[i])return;
+      closeInspector();
+      regionNo=i;focused='';origin=-1;missing=false;
+      focus();
+    }
+    function showPage(){
+      motion.stop(svg);
+      scene=prepare(svg,sheets[pageNo]);
+      if(!scene.choices[regionNo])regionNo=0;
+      tool('layer').hidden=!scene.canShow;
+      tool('focus').disabled=!scene.choices.length;
+      for(const b of root.querySelectorAll('[data-sh-page]')){
+        const on=+b.dataset.shPage===pageNo;
+        b.setAttribute('aria-pressed',String(on));
+        if(on){
+          const rail=b.parentElement;
+          rail.scrollLeft=b.offsetLeft-(rail.clientWidth-b.offsetWidth)/2;
+        }
       }
+      picker.innerHTML='<option value="-1">整页分区</option>'+join(scene.choices,({title,i})=>
+        '<option value="'+i+'" data-sh-region="'+i+'">'+number(i)+' · '+esc(title)+'</option>');
+      picker.disabled=!scene.choices.length;
+      set(scene.full,false);
+      if(pageIndex&&scene.choices.length>1)whole(false);else focus();
+    }
+    function mark(item){
+      const pick=$('shPick');
+      if(!item){pick.replaceChildren();return}
+      const {r,p,n}=item;
+      const pt=r&&p!=null?P[r].pins[p]?.[2]:null;
+      const line=n?scene.wires.get(n)?.d:'';
+      pick.innerHTML=r?ring(scene.boxes.get(r),'sh-selected')+
+        (pt?dot(pt[0],pt[1],3,'#1778c6','stroke="#fff" stroke-width="1"'):''):
+        (line?'<path class="sh-net-selected" '+stroke(line)+'/>':'')+
+        join(scene.pads.filter(p=>p.n===n),p=>dot(...p.point.slice(0,2),2.5,'#1778c6'));
+    }
+    function inspect(button,e){
+      const matches=new Map();
+      const add=b=>{
+        const token=b.dataset.shSpot;
+        if(!token)return;
+        const value=token.slice(2), pin=b.dataset.shPin;
+        const item=token[0]==='p'?(pin!=null?{r:value,p:pin}:{r:value}):{n:value};
+        matches.set(JSON.stringify(item),item);
+      };
+      add(button);
+      if(svg.contains(button))for(const b of document.elementsFromPoint(e.clientX,e.clientY))if(svg.contains(b))add(b);
+      const [first,...other]=matches.values();
+      mark(first);
+      openInspector(first,other,()=>{if(root.isConnected)mark(null)});
     }
     function expand(enabled){
       wide=enabled;root.classList.toggle('sh-full',wide);
-      root.querySelector('[data-sh-tool="expand"]').textContent=wide?'收起图纸 ×':'放大图纸 ↗';
+      const b=tool('expand');
+      b.textContent=wide?'退出专注':'专注看图';b.setAttribute('aria-pressed',String(wide));
     }
-    show(false);
+    const closeOptions=()=>tool('options').setAttribute('aria-expanded','false');
+    listen(document,'pointerdown',e=>{
+      if(!e.target.closest('.sh-extra,.sh-extra-panel'))closeOptions();
+    });
     listen(root,'click',e=>{
-      const b=e.target.closest('[data-sh-page],[data-sh-mod],[data-sh-tool],[data-sh-spot],[data-sh-cross]');
-      if(!b || (svg.contains(b)&&dragged))return;
-      const a=b.dataset;
-      if('shPage' in a||'shMod' in a||'shCross' in a){
-        closeInspector();
-        if('shPage' in a){pageNo=+a.shPage;idx=-1}
-        if('shMod' in a)idx=+a.shMod;
-        if('shCross' in a)pageNo=+a.shCross;
-        focused='';missing=false;show();return;
-      }
-      if('shSpot' in a){
-        if(svg.contains(b)){
-          const value=a.shSpot.slice(2),previous=focused;
-          focused=a.shSpot;draw(false);
-          openInspector(a.shSpot.startsWith('p:')?{r:value}:{n:value},[],()=>{
-            if(root.isConnected){focused=previous;draw(false)}
-          });
-        }else{closeInspector();focused=a.shSpot;draw()}
+      const b=e.target.closest('[data-sh-page],[data-sh-tool],[data-sh-spot],[data-sh-jump],[data-sh-cross]');
+      if(!b&&overview&&!dragged&&svg.contains(e.target)){
+        const mat=svg.getScreenCTM();
+        if(mat){
+          const at=new DOMPoint(e.clientX,e.clientY).matrixTransform(mat.inverse());
+          const hits=scene.choices.filter(({area:[x,y,w,h]})=>at.x>=x&&at.x<=x+w&&at.y>=y&&at.y<=y+h);
+          if(hits.length===1)choose(hits[0].i);
+        }
         return;
       }
+      if(!b || (svg.contains(b)&&dragged))return;
+      const a=b.dataset;
+      if('shPage' in a||'shCross' in a){
+        closeInspector();
+        pageIndex=!a.shWire;
+        pageNo=+(a.shPage??a.shCross);regionNo=0;origin=-1;focused='';missing=false;
+        if(a.shWire){
+          const target=regions(sheets[pageNo]).findIndex(s=>s.parts.some(r=>linesOf(r).includes(a.shWire)));
+          if(target>=0){regionNo=target;focused='n:'+a.shWire}
+        }
+        showPage();return;
+      }
+      if('shJump' in a){choose(+a.shJump);return}
+      if('shSpot' in a){inspect(b,e);return}
+      if(a.shTool!=='options')closeOptions();
       switch(a.shTool){
+        case 'options':b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true'));break;
         case 'minus':size(1.4);break;
         case 'plus':size(1/1.4);break;
-        case 'fit':set(limits.full);break;
-        case 'focus':closeInspector();focused='';draw();break;
+        case 'fit':whole();break;
+        case 'clear':
+        case 'focus':choose(regionNo);break;
         case 'expand':expand(!wide);break;
-        case 'layer':layer=layer==='simple'?'auto':'simple';b.textContent=layer==='simple'?'看图纸':'看简图';draw(false);break;
+        case 'layer':
+          closeInspector();takeOver();
+          layer=layer==='simple'?'auto':'simple';b.textContent=layer==='simple'?'看图纸':'看简图';
+          scene=prepare(svg,sheets[pageNo]);
+          if(overview)whole(false);
+          else {
+            detail=highlight(scene,current());
+            root.querySelector('.guide-detail').innerHTML=details(scene,current(),detail);position();
+          }
+          break;
         case 'highlight':b.setAttribute('aria-pressed',String(!svg.classList.toggle('sh-hide')));break;
       }
     });
-    listen(root,'wheel',e=>{
-      if(!svg.contains(e.target))return;
-      e.preventDefault();
-      takeOver();
+    listen(picker,'change',()=>{
+      if(+picker.value<0)whole();else choose(+picker.value);
+      picker.blur();
+    });
+    listen(svg,'wheel',e=>{
+      e.preventDefault();takeOver();
       const mat=svg.getScreenCTM();
       if(mat)size(e.deltaY>0?1.2:1/1.2,new DOMPoint(e.clientX,e.clientY).matrixTransform(mat.inverse()));
     },{passive:false});
-    listen(root,'pointerdown',e=>{
-      if(!svg.contains(e.target)||e.button!==0)return;
-      takeOver();dragged=false;down={x:e.clientX,y:e.clientY,b:view,id:e.pointerId};
+    listen(svg,'pointerdown',e=>{
+      if(e.button!==0)return;
+      if(svg.classList.contains('is-moving')){takeOver();automatic=false}
+      dragged=false;down={x:e.clientX,y:e.clientY,b:view,id:e.pointerId};
     });
-    listen(root,'pointermove',e=>{
+    listen(svg,'pointermove',e=>{
       if(!down||e.pointerId!==down.id)return;
       const dx=down.x-e.clientX,dy=down.y-e.clientY;
       if(!dragged&&Math.hypot(dx,dy)<4)return;
-      dragged=true;if(e.buttons)svg.setPointerCapture(e.pointerId);
+      automatic=false;dragged=true;if(e.buttons)svg.setPointerCapture(e.pointerId);
       const [x,y,w,h]=down.b,scale=Math.max(w/svg.clientWidth,h/svg.clientHeight);
       set([x+dx*scale,y+dy*scale,w,h],false);
     });
     for(const ev of ['pointerup','pointercancel'])listen(window,ev,()=>down=null);
     listen(document,'keydown',e=>{
-      if(V.open||$('upload').open)return;
-      if(e.key==='Escape'&&wide)expand(false);
-      if(e.target===svg&&['+','=','-','0'].includes(e.key)){
-        e.preventDefault();if(e.key==='0')set(limits.full);else size(e.key==='-'?1.4:1/1.4);
+      if(e.defaultPrevented||V.open||upload.open||resource||side.classList.contains('open'))return;
+      if(e.key==='Escape'){
+        if(tool('options').getAttribute('aria-expanded')==='true')closeOptions();else if(wide)expand(false);
       }
+      if(e.target===svg&&['+','=','-'].includes(e.key)){
+        e.preventDefault();size(e.key==='-'?1.4:1/1.4);
+      }
+      if(overview&&['f','F','ArrowRight'].includes(e.key)&&!e.target.closest('input,textarea,select'))choose(regionNo);
     });
-    return ()=>{motion.stop(svg);events.abort()};
+    const watcher=new ResizeObserver(resize);
+    watcher.observe(canvas);
+    tool('highlight').setAttribute('aria-pressed','true');
+    showPage();
+    return ()=>{watcher.disconnect();g.destroy();motion.stop(svg);events.abort()};
   }
-  return {html,mount,target,selection:()=>({page:sheets[pageNo],index:idx,focused})};
+
+  function selection(){
+    const page=sheets[pageNo], area=regions(page)[regionNo];
+    const chosen=V.open&&active.r?'p:'+active.r:V.open&&active.n?'n:'+active.n:focused;
+    if(pageIndex&&!chosen)return {page,index:-1,region:-1,refs:[]};
+    return {page,index:counterpart(),focused:chosen,region:regionNo,refs:area?.parts||[]};
+  }
+  return {html,mount,target,selection};
 })();
 function sheetLesson(){return sheetStudy.html()}
 function mountSheetLesson(){return sheetStudy.mount()}

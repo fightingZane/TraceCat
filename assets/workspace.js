@@ -140,14 +140,14 @@ function route(){
    }else tab=hash;
  }
  if(hash==='explain')tab=explainMode;
- if(q.has('module')&&mods[+q.get('module')]){cursor=+q.get('module');tab='overview'}
+ if(q.has('module')&&mods[+q.get('module')]){guideHome=false;cursor=+q.get('module');tab='overview'}
  if(q.has('chapter')&&lesson.chapters[+q.get('chapter')]){
    chapter=+q.get('chapter');tab=explainMode;additional='lesson';
  }
  render();if(additional)openShelf(additional);
 }
 function remember(){
- const anchor=tab==='overview'?'module='+cursor:tab;
+ const anchor=tab==='overview'&&!guideHome?'module='+cursor:tab;
  try{history.replaceState(null,'','#'+anchor)}catch{}
 }
 function hideQuick(){
@@ -173,18 +173,19 @@ document.addEventListener('click',e=>{
  }
  const next=v.tab==='explain'?explainMode:v.tab;
  if(next==='pair'&&tab!=='pair')pairFrom(tab);
+ if(next==='overview'&&tab==='pair')guideHome=false;
  closeInspector();closeShelf();
  if(next===tab&&v.openSheet===undefined)return;
  if(next&&[...indices,...moreViews].includes(next)){openShelf(next);return}
  if(next)tab=next;
  if(v.openSheet!==undefined){setSheetTarget(+v.openSheet,undefined,v.crossNet);tab='schematic'}
- if(v.mod!==undefined){cursor=+v.mod;tab='overview'}
+ if(v.mod!==undefined){guideHome=false;cursor=+v.mod;guideProgress[cursor]=0;tab='overview'}
  render();remember();
  if(v.returnNet&&tab==='overview'){
    const idx=tripModel.steps.findIndex(s=>s.name===v.returnNet);
    if(idx>=0)content.querySelector('.mind-steps [data-step="'+idx+'"]')?.click()
  }
- if(v.mod!==undefined&&matchMedia('(max-width:820px)').matches)document.querySelector('.mind-tree')?.scrollIntoView({block:'start'});
+
 });
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape'||upload.open)return;

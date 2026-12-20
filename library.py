@@ -10,12 +10,13 @@ import sys
 from PIL import Image
 from walk import build_walk
 from demo import META, example
+from sheet_regions import build_regions
 
 BASE=Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 ASSETS=BASE/"assets"
 HOME=Path(os.environ.get("PCB_LEARN_OPEN_HOME", Path(os.environ.get("LOCALAPPDATA",Path.home()))/"PCB-Learn-Open"))
 USER=HOME/"projects"
-SCHEMA=3
+SCHEMA=4
 
 
 def dumps(data):
@@ -126,7 +127,7 @@ def import_file(name,content):
 
 
 def embed_brand(template):
-    """Embed the icon and wordmark in both the reader and standalone HTML."""
+    """Embed the icon in both the reader and standalone HTML."""
     icon = 'data:image/png;base64,' + base64.b64encode((ASSETS / 'icon.png').read_bytes()).decode('ascii')
     return template.replace('APP_ICON_URL', icon)
 
@@ -134,11 +135,14 @@ def embed_brand(template):
 def webpage(key,offline=False,standalone=False):
     data=lookup(key)
     menu=[data['meta']] if offline else entries()
+    data['regions']=build_regions(data)
+    data.pop('sheetHints',None)
+    data.pop('regionNotes',None)
     data.update(catalog=menu,offline=offline,walk=build_walk(data))
     payload=dumps(data).replace('<',r'\u003c').replace('>',r'\u003e').replace('&',r'\u0026')
     def asset(n):return (ASSETS/n).read_text('utf8')
-    styles=['app.css','atlas.css','trip.css','schematic.css','pair.css','walk.css','motion.css','titlebar.css','shell.css','query.css','workspace.css']
-    scripts=['viewer.js','systems.js','atlas.js','trip.js','query.js','app.js','schematic.js','walk.js','pair.js','motion.js','titlebar.js','workspace.js']
+    styles=['app.css','atlas.css','trip.css','schematic.css','pair.css','walk.css','motion.css','titlebar.css','shell.css','query.css','workspace.css','guide.css']
+    scripts=['viewer.js','systems.js','atlas.js','trip.js','query.js','app.js','schematic.js','walk.js','pair.js','motion.js','titlebar.js','workspace.js','guide.js']
     css='\n'.join(asset(n) for n in styles)
     code='\n'.join(asset(n) for n in scripts)
     code+='\ntopView();if(location.hash)route();else render();'

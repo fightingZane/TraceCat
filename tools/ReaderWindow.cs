@@ -90,7 +90,7 @@ internal sealed class ReaderWindow : Form
 {
     private readonly Uri startUrl;
     private readonly string profile;
-    private readonly WebView2 view;
+    private WebView2 view;
     private readonly Timer startup = new Timer { Interval = 30000 };
     private CoreWebView2 core;
     private bool loaded, ready;
@@ -131,11 +131,32 @@ internal sealed class ReaderWindow : Form
     {
         try
         {
-            var env = await CoreWebView2Environment.CreateAsync(null, profile);
-            if (IsDisposed) return;
-            // The form stays hidden until the first document loads. Create the child HWND now.
-            if (view.Handle == IntPtr.Zero) throw new InvalidOperationException("WebView2 window creation failed.");
-            await view.EnsureCoreWebView2Async(env);
+            // Different one-file launches extract the host under different paths.
+            // Keep existing reading sessions alive when their browser profile is busy.
+            CoreWebView2Environment env;
+            for (int slot = 0; ; slot++)
+            {
+                string folder = slot == 0 ? profile : profile + "-window-" + slot;
+                try
+                {
+                    env = await CoreWebView2Environment.CreateAsync(null, folder);
+                    if (IsDisposed) return;
+                    if (view.Handle == IntPtr.Zero) throw new InvalidOperationException("WebView2 window creation failed.");
+                    await view.EnsureCoreWebView2Async(env);
+                    break;
+                }
+                catch (COMException error)
+                {
+                    const int ResourceBusy = unchecked((int)0x800700AA);
+                    if (error.ErrorCode != ResourceBusy || slot >= 2 || IsDisposed) throw;
+                    // Retrying with another environment requires a new control.
+                    var previous = view;
+                    view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = previous.DefaultBackgroundColor };
+                    Controls.Remove(previous);
+                    previous.Dispose();
+                    Controls.Add(view);
+                }
+            }
             if (IsDisposed) return;
             core = view.CoreWebView2;
             view.AllowExternalDrop = true;

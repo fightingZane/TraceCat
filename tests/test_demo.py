@@ -63,6 +63,34 @@ class DemoTest(TestCase):
                 for field in ("what", "why", "check"):
                     self.assertTrue(step[field])
 
+    def test_function_stops_cover_the_walk(self):
+        data = payload(library.webpage("demo"))
+        self.assertEqual(list(map(len, data["guidePlan"])), [1, 2, 3])
+        for stops, steps in zip(data["guidePlan"], data["walk"], strict=True):
+            offset = 0
+            for title, count, refs, summary in stops:
+                self.assertTrue(title and summary)
+                self.assertGreater(count, 0)
+                self.assertLessEqual(offset + count, len(steps))
+                self.assertTrue(set(refs).issubset(data["parts"]))
+                offset += count
+            self.assertEqual(offset, len(steps))
+        first, second, _ = data["guidePlan"][2]
+        middle = data["walk"][2][first[1]:first[1] + second[1]]
+        self.assertEqual([s["name"] for s in middle], ["SW_OUT", "AMBER_A"])
+
+    def test_schematic_regions_follow_the_drawing(self):
+        data = payload(library.webpage("demo", offline=True, standalone=True))
+        regions = data["regions"][demo.SHEET]
+        self.assertEqual([r["parts"] for r in regions],
+                         [["J1", "C1"], ["R1", "LED1"], ["SW1", "R2", "LED2"]])
+        self.assertCountEqual([ref for r in regions for ref in r["parts"]], data["parts"])
+        for region in regions:
+            self.assertTrue(all(region[key] for key in ("title", "purpose", "how", "check")))
+            nets = {pin[0] for ref in region["parts"] for pin in data["parts"][ref]["pins"].values()}
+            self.assertEqual(set(region["nets"]), nets)
+        self.assertNotIn("regionNotes", data)
+
     def test_import_cache_and_isolated_export(self):
         content = demo.archive()
         first = library.import_file("test.epro2", content)
@@ -77,6 +105,9 @@ class DemoTest(TestCase):
             data = payload(library.webpage(current, offline=True, standalone=True))
             self.assertEqual([item["id"] for item in data["catalog"]], [current])
             self.assertTrue(data["offline"])
+            self.assertEqual("guidePlan" in data, current == "demo")
+            if current != "demo":
+                self.assertNotIn("按键控制哪一路", json.dumps(data, ensure_ascii=False))
             self.assertTrue(all(img[3].startswith("data:image/png;base64,") for img in data["images"].values()))
 
     def test_invalid_input(self):

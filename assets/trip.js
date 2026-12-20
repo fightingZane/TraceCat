@@ -32,14 +32,18 @@ function tripDraft(scene){
  const graphic=scene.graphic;
  return graphic.slice(graphic.indexOf('>')+1,graphic.lastIndexOf('</svg>'));
 }
+let launchView;
 function switchTripModule(){
- if(!tripModel?.changeModule||!mods[cursor])return false;
+ if(guideHome||!tripModel?.changeModule||!mods[cursor])return false;
  tripModel.changeModule();
  return true;
 }
 function overview(){
  if(!mods.length)return '<div class="note">缺少足够的器件信息，请查看图纸与依据。</div>';
- const m=mods[cursor],steps=tripSteps(m);hi=new Set(m.parts);
+ if(guideHome){
+   return '<section class="gd-home">'+systems(true)+'</section>';
+ }
+ const m=mods[cursor],steps=walkSteps(cursor);hi=new Set(m.parts);
  const scene=atlasScene(),page=scene.page,align=val(D.align||{},page);
  const availableImage=own(I,page)&&align&&align.length===3&&align[2]>0;
  const plate=schematic?'原理图':D.redrawn?'PCB 重绘图':'PCB 工程图';
@@ -48,21 +52,23 @@ function overview(){
  const contents=availableImage?'':tripDraft(scene);
  if(availableImage&&schematic)full.splice(0,4,-align[0]/align[2],-align[1]/align[2],I[page][1]/align[2],I[page][2]/align[2]);
  tripModel={scene,m,steps,full,availableImage};
- const sheetButton=D.sheets.length&&typeof sheetLesson==='function'?'<button class="open-sheet" data-open-sheet="'+cursor+'">原理图对照 ↗</button>':'';
- return '<div class="trip-layout"><div class="goal"><div class="eyebrow">整板目标</div><p>'+esc(study.goal)+'</p><button data-tab="system">看分工图 ↗</button></div>'+
- '<div class="trip-deck">'+tripMind(steps)+'<section class="trip-center" id="trip-center">'+
- '<div class="trip-heading"><b>跟着连接走一遍</b><span class="push"></span>'+sheetButton+'<button id="trip-zoom">专注看图</button></div>'+
- '<div class="trip-paper '+(schematic?'is-schematic':'')+'"><div class="trip-tools"><small id="trip-kind">'+(availableImage?plate:'坐标简图')+'</small><span class="push"></span>'+
- (availableImage&&!schematic?'<button id="trip-mode">切到简图</button>':'')+'<button id="trip-sub" aria-label="缩小">−</button><button id="trip-plus" aria-label="放大">＋</button><button id="trip-fit">全图</button></div>'+
- '<div class="trip-map"><svg class="trip-vector" aria-label="'+plate+'和当前模块高亮路径" viewBox="'+full.join(' ')+'">'+picture+
- '<g class="trip-draft" '+(availableImage?'style="display:none"':'')+'>'+contents+'</g><g class="trip-overlay"></g></svg><div class="trip-tags"></div></div>'+
- '<div id="trip-legend"></div><div id="trip-note" hidden></div></div>'+
- '<div class="trip-buttons"><button id="trip-prev">← 上一步</button><button id="trip-all">整条路径</button><button id="trip-next">下一步 →</button><span class="push"></span><small id="trip-count"></small></div>'+
- '<div id="trip-explain" aria-live="polite"></div><div class="trip-foot"><span>滚轮缩放 · 拖动平移</span><button data-map>查零件和引脚 ↗</button></div>'+
- (lesson.warnings.length?'<div class="alert">'+rich(lesson.warnings[0])+'</div>':'')+'</section>'+
- '<article id="module" class="module">'+moduleCard(m)+'</article></div></div>'
+ return '<section class="trip-center gd-board" id="trip-center">'+
+   '<div class="gd-tools"><button id="trip-home">分工图</button><button id="trip-groups" aria-expanded="false"></button>'+
+   '<div class="push"></div><button id="trip-scope">整条路径</button><button id="trip-wires">逐线看</button>'+
+   (availableImage&&!schematic?'<button id="trip-mode">切到简图</button>':'')+
+   '<button id="trip-sub" aria-label="缩小">−</button><button id="trip-plus" aria-label="放大">＋</button><button id="trip-zoom">专注看图</button></div>'+
+   '<div class="trip-map"><svg class="trip-vector" aria-label="'+plate+'和当前模块高亮路径" viewBox="'+full.join(' ')+'">'+picture+
+   '<g class="trip-draft" '+(availableImage?'style="display:none"':'')+'>'+contents+'</g><g class="trip-overlay"></g></svg><div class="trip-tags"></div></div>'+
+   '<aside class="gd-menu" hidden>'+tripMind(steps)+'</aside></section>';
 }
 function mountTrip(){
+ if(guideHome){
+   return mountAtlas(content,(index,svg)=>{
+     const mat=svg?.getScreenCTM();
+     if(mat)launchView={x:mat.e,y:mat.f,k:mat.a};
+     cursor=index;guideProgress[cursor]=0;guideHome=false;closeInspector();render();remember();
+   });
+ }
  const {scene,full,availableImage}=tripModel;
  let {m,steps}=tripModel;
  const root=$('trip-center'),map=root.querySelector('.trip-map'),svg=map.querySelector('svg'),labels=map.querySelector('.trip-tags'),overlay=map.querySelector('.trip-overlay');
@@ -70,9 +76,10 @@ function mountTrip(){
  const pi=schematic?2:3, scalar=schematic?10:1, span=Math.max(...full.slice(2));
  const segments=name=>schematic?val(val(S,name,{}),scene.page,[]):val(T,name,[]);
  let selected=-1,view=full.slice(),drag=null,moved=false,shown=[],mode=availableImage?'image':'draft';
- const tree=content.querySelector('.mind-tree');
+ let tree=content.querySelector('.mind-tree');
  let buttons=tree.querySelectorAll('[data-step]'),labelFrame=0;
  function placeLabels(){
+   guide.place();
    cancelAnimationFrame(labelFrame);labelFrame=0;
    if(svg.classList.contains('is-moving'))return;
    if(!svg.isConnected||!shown.length){labels.innerHTML='';return}
@@ -113,15 +120,49 @@ function mountTrip(){
    motion.view(svg,box,smooth,smooth?placeLabels:queueLabels);
  }
  function zoom(scale,point){
+   auto=false;
    const rx=point?.x??view[0]+view[2]/2,ry=point?.y??view[1]+view[3]/2;
    const f=clip(scale*view[2],full[2]/80,full[2]*1.6)/view[2];
    setView([rx+(view[0]-rx)*f,ry+(view[1]-ry)*f,view[2]*f,view[3]*f],!point)
  }
- function choose(i,smooth=true){
-   targets.paint(null);
-   selected=i;const all=i<0, step=steps[i], show=all?steps:[step];
-   const names=[...new Set(all?(m.trace||[]).filter(s=>s.startsWith('p:')&&own(P,s.slice(2))).map(s=>s.slice(2)):step.refs)];
-   const spots=[],markRefs=names.length?names:all?m.parts:[];
+ const menu=root.querySelector('.gd-menu');
+ let stops=guideStops(cursor),stage=guideProgress[cursor]??0,wire=false,anchor,frameBox;
+ let auto=true;
+ const guide=guideOverlay(map,{prev:()=>advance(-1),next:()=>advance(1),all:()=>{auto=false;setView(full.slice())},focus:refocus});
+ function refocus(smooth=true){
+   auto=true;
+   if(frameBox)setView(guide.fit(svg,frameBox),smooth)
+ }
+ function advance(delta){
+   if(wire){
+     const j=selected+delta;
+     if(j>=-1&&j<steps.length)choose(j,'wire');
+     return;
+   }
+   const j=stage+delta;
+   if(stops[j])return choose(j);
+   const next=cursor+delta;
+   if(!mods[next])return;
+   cursor=next;guideProgress[cursor]=delta>0?0:guideStops(cursor).length-1;
+   tripModel.changeModule();remember()
+ }
+ function currentAnchor(){
+   const mat=svg.getScreenCTM();
+   if(!mat||!anchor)return [];
+   const pt=new DOMPoint(...anchor).matrixTransform(mat);return [pt.x,pt.y]
+ }
+ function choose(i,kind='stage',smooth=true){
+   menu.hidden=true;$('trip-groups').setAttribute('aria-expanded','false');
+   targets.paint(null);targets.hide();
+   const all=i<0;wire=kind==='wire';
+   if(wire&&i>=0)stage=Math.max(0,stops.findIndex(s=>s.steps.includes(i)));
+   if(!wire)stage=i;
+   guideProgress[cursor]=Math.max(0,stage);
+   selected=wire?i:-1;
+   const stop=stops[stage],step=wire?steps[i]:null;
+   const show=all?steps:step?[step]:stop.steps.map(j=>steps[j]);
+   const names=all?m.parts:step?[...new Set([...step.refs,...step.ends.map(a=>a[0])])]:stop.refs;
+   const spots=[],markRefs=names.length?names:m.parts;
    shown=[];
    const missing=[];
    let pads='',wires='',outlines='',fills='',vias='';
@@ -154,62 +195,76 @@ function mountTrip(){
      if(names.length||markRefs.length<7)shown.push([r,color]);
    }
    overlay.innerHTML=fills+outlines+wires+vias+pads;
-   const toggle=root.querySelector('[data-open-sheet]');
-   if(toggle){toggle.dataset.openSheet=cursor;toggle.dataset.crossNet=step?.name||''}
-   const chosen=all||!spots.length?full:bounds(spots,Math.max(.9*scalar,span*.047),Math.max(6*scalar,span*.155));
-   for(const [j,el] of buttons.entries()){
-    el.classList.toggle('is-step',j===i);el.setAttribute('aria-pressed',String(j===i))
+   const gap=missing.length?'只有焊盘记录，未读到 '+missing.join('、')+' 的走线或铺铜。':'';
+   const primary=markRefs.find(r=>scene.centers.has(r));
+   anchor=primary?scene.centers.get(primary):spots[0];
+   const warn=lesson.warnings?.[0];
+   const desc=all?m.purpose:step?step.what:stop.summary;
+   let detail=all?moduleCard(m):step?'<h4>接线原理</h4><p>'+esc(step.why)+'</p><div class="chips">'+net(step.name)+join(step.ends,([r,p])=>ref(r,p))+'</div><h4>看图验证</h4><p>'+esc(step.check)+'</p>':guideDetails(cursor,stop);
+   if(step&&D.sheets.length)detail+='<button class="gd-context" data-open-sheet="'+cursor+'" data-cross-net="'+esc(step.name)+'">在原理图中查看这条线 ↗</button>';
+   if(warn)detail+='<div class="alert">'+rich(warn)+'</div>';
+   const groupName=m.title;
+   const total=wire?steps.length:stops.length;
+   const pageColor=step?.color||mapColors[cursor%mapColors.length];
+   guide.show({
+     index:i,total,title:all?groupName:step?(step.captions.join(' → ')||step.name):stop.title,
+     summary:[!meta.curated?'按图推断':'',desc,!spots.length?'这部分缺少板上位置。':'',gap].filter(Boolean).join(' '),
+     detail,anchor:currentAnchor,color:pageColor,
+     prev:i>0||!wire&&cursor>0&&i>=0,next:i<total-1||!wire&&cursor<mods.length-1,
+     prevText:!wire&&i===0?'← 上一组':'',nextText:!wire&&i===total-1&&cursor<mods.length-1?'下一组 →':''
+   });
+   frameBox=all||!spots.length?full.slice():bounds(spots,Math.max(.9*scalar,span*.031),Math.max(4*scalar,span*.114));
+   const clipPad=span*.007;
+   let extra='';
+   for(const r of m.parts){
+     if(markRefs.includes(r))continue;
+     const bb=scene.footprints.get(r)?.bb;if(!bb)continue;
+     const [x,y,w,h]=bb;
+     extra+='<rect x="'+(x-clipPad)+'" y="'+(y-clipPad)+'" width="'+(w+2*clipPad)+'" height="'+(h+2*clipPad)+'" rx="'+clipPad+'" fill="'+pageColor+'" opacity=".16"/>';
    }
-   $('trip-kind').title=availableImage?(D.redrawn?'依据工程坐标重绘':'按工程图像坐标对齐，定位可能有少量偏差'):'暂无图纸预览';
-   $('trip-count').textContent=steps.length?(all?'共 '+steps.length+' 段':(i+1)+' / '+steps.length):'器件定位';
-   $('trip-all').classList.toggle('sel',all);$('trip-prev').disabled=all;$('trip-next').disabled=i>=steps.length-1;
-   $('trip-legend').innerHTML=join(steps,(s,k)=>'<button data-step="'+k+'" class="'+(all||i===k?'':'faded')+'" style="--step:'+s.color+'"><i></i>'+esc(s.name)+'</button>')||'<small>没有可标注的网络</small>';
-   const note=all?null:walkSteps(cursor)[i];
-   const detail=all?'<b>整条路径</b>　'+(steps.length?'选择线名逐段追线，点图上的零件和走线查看详情。':'当前只标出能定位的零件。'):
-     '<b>第 '+(i+1)+' 段</b>　'+net(step.name)+'　'+join(note.ends,([r,j])=>ref(r,j))+
-     '<div class="trip-reason">'+join([['这一步',note.what],['接线原理',note.why],['看图验证',note.check]],([title,text])=>
-       '<strong>'+title+'</strong><span>'+esc(text)+'</span>')+'</div>';
-   const gap=missing.length?'未读到 '+missing.map(esc).join('、')+(schematic?' 的图纸线段，只标已知引脚。':' 的走线或铺铜，仅显示同网焊盘。'):(!steps.length?'这个模块缺少可追踪的网络。':'');
-   $('trip-note').hidden=!gap;$('trip-note').innerHTML=gap;
-   const evidence=schematic?'这里仅有原理图，无法定位实物。':show.length>missing.length?'高亮包括'+[wires?'走线':'',fills?'铺铜区域':'',vias?'过孔':'',pads?'焊盘':''].filter(Boolean).join('、')+'。不同层叠加显示，分支也会亮起。':'';
-   $('trip-explain').innerHTML=detail+'<div class="hint">'+(spots.length?'':'缺少对应位置。')+evidence+'</div>';
-   $('trip-explain').scrollTop=0;
-   setView(chosen,smooth);
-   if(smooth)motion.enter($('trip-explain'));
+   if(extra)overlay.insertAdjacentHTML('afterbegin',extra);
+   for(const [j,el] of buttons.entries()){
+     el.classList.toggle('is-step',wire&&j===i);el.setAttribute('aria-pressed',String(wire&&j===i))
+   }
+   $('trip-groups').textContent=number(cursor)+'  '+groupName+'  ▾';
+   $('trip-wires').textContent=wire?'按功能看':'逐线看';
+   $('trip-wires').disabled=!steps.length;
+   $('trip-scope').textContent=all?'开始讲解':'整条路径';
+   root.dataset.mode=wire?'wire':'stage';
+   root.dataset.stage=stage;
+   refocus(smooth);
  }
- // Reuse the drawing, active layer and tool handlers across modules.
  tripModel.changeModule=()=>{
-   m=tripModel.m=mods[cursor];steps=tripModel.steps=tripSteps(m);hi=new Set(m.parts);
-   const old=tree.querySelector('.here'),next=tree.querySelector('[data-mod="'+cursor+'"]');
-   old.classList.remove('here');old.querySelector('small').textContent='＋';
-   tree.querySelector('.mind-steps').remove();
-   next.classList.add('here');next.querySelector('small').textContent='−';
-   next.insertAdjacentHTML('afterend',tripBranch(steps));
+   m=tripModel.m=mods[cursor];steps=tripModel.steps=walkSteps(cursor);hi=new Set(m.parts);
+   stops=guideStops(cursor);
+   tree.outerHTML=tripMind(steps);
+   tree=menu.querySelector('.mind-tree');
    buttons=tree.querySelectorAll('[data-step]');
-   $('module').innerHTML=moduleCard(m);
-   $('module').scrollTop=0;
-   choose(-1);
-   motion.enter($('module'));
+   choose(guideProgress[cursor]??0);
  };
- root.onclick=e=>{
+ root.addEventListener('click',e=>{
+   const wireEl=e.target.closest('[data-wire-index],[data-step]');
+   if(wireEl){choose(+(wireEl.dataset.wireIndex??wireEl.dataset.step),'wire');return}
+   if(e.target.closest('.guide-ui'))return;
    if(map.contains(e.target)){
      e.stopPropagation();
+     if(!menu.hidden){toggleMenu();return}
      if(moved){moved=false;return}
      const tag=e.target.closest('.trip-tags [data-part]');
      if(tag)targets.inspect({r:tag.dataset.part});
      else targets.pick(e);
-     return;
    }
-   const step=e.target.closest('[data-step]');
-   if(step)choose(+step.dataset.step);
- };
- tree.onclick=e=>{
-   const step=e.target.closest('[data-step]');
-   if(step)choose(+step.dataset.step);
- };
- $('trip-all').onclick=()=>choose(-1);$('trip-prev').onclick=()=>choose(Math.max(-1,selected-1));
- $('trip-next').onclick=()=>{if(selected<steps.length-1)choose(selected+1)};
- $('trip-fit').onclick=()=>setView(full.slice());$('trip-sub').onclick=()=>zoom(1.35);$('trip-plus').onclick=()=>zoom(.72);
+ });
+ $('trip-home').onclick=()=>{closeInspector();guideHome=true;render();remember()};
+ function toggleMenu(){
+    menu.hidden=!menu.hidden;
+    $('trip-groups').setAttribute('aria-expanded',String(!menu.hidden));
+    if(!menu.hidden)tree.querySelector('.here')?.scrollIntoView({block:'nearest'})
+ }
+ $('trip-groups').onclick=toggleMenu;
+ $('trip-wires').onclick=()=>wire?choose(Math.max(0,stage)):choose(stops[stage]?.steps[0]??0,'wire');
+ $('trip-scope').onclick=()=>choose(stage<0||wire&&selected<0?0:-1,wire?'wire':'stage');
+ $('trip-sub').onclick=()=>zoom(1.35);$('trip-plus').onclick=()=>zoom(.72);
  if($('trip-mode'))$('trip-mode').onclick=()=>{
     mode=mode==='image'?'draft':'image';
     const draft=svg.querySelector('.trip-draft');
@@ -217,7 +272,7 @@ function mountTrip(){
     svg.querySelector('.trip-image').style.display=mode==='image'?'':'none';
     draft.style.display=mode==='image'?'none':'';
     motion.enter(svg);
-    $('trip-kind').textContent=mode==='draft'?'坐标简图':D.redrawn?'PCB 重绘图':'PCB 工程图';
+
     $('trip-mode').textContent=mode==='draft'?'切回板图':'切到简图'
  };
  function focusMode(enabled){
@@ -225,7 +280,7 @@ function mountTrip(){
     $('trip-zoom').textContent=enabled?'退出专注':'专注看图'
  }
  $('trip-zoom').onclick=()=>focusMode(!root.classList.contains('trip-full'));
- const onKey=e=>{if(e.key==='Escape'&&!V.open&&!upload.open)focusMode(false)};
+ const onKey=e=>{if(e.key==='Escape'&&!V.open&&!upload.open&&!resource){if(!menu.hidden)toggleMenu();else focusMode(false)}};
  document.addEventListener('keydown',onKey);
  svg.onwheel=e=>{
     e.preventDefault();takeOver();
@@ -240,14 +295,25 @@ function mountTrip(){
   if(!drag||!e.buttons)return;
   const [x,y,u,v,scale]=drag;
   if(!moved&&Math.hypot(e.clientX-x,e.clientY-y)<4)return;
-  moved=true;svg.setPointerCapture(e.pointerId);
+  auto=false;moved=true;svg.setPointerCapture(e.pointerId);
   setView([u+(x-e.clientX)/scale,v+(y-e.clientY)/scale,view[2],view[3]],false)
  };
  svg.onpointerup=svg.onpointercancel=()=>drag=null;
- const watch=new ResizeObserver(placeLabels);watch.observe(map);
- choose(-1,false);
+ let sizeKey=map.clientWidth+' '+map.clientHeight;
+ const watch=new ResizeObserver(()=>{
+   const next=map.clientWidth+' '+map.clientHeight;
+   if(sizeKey===next)return;
+   sizeKey=next;
+   if(auto)refocus(false);else queueLabels()
+ });watch.observe(map);
+ if(launchView?.k){
+   const box=map.getBoundingClientRect(),{x,y,k}=launchView;
+   view=[(box.left-x)/k,(box.top-y)/k,box.width/k,box.height/k];
+   svg.setAttribute('viewBox',view.join(' '));
+ }
+ choose(guideProgress[cursor]??0,'stage',true);launchView=null;
  return ()=>{
-   targets.cleanup();
+   guide.destroy();targets.cleanup();
    motion.stop(svg);cancelAnimationFrame(labelFrame);watch.disconnect();
    document.removeEventListener('keydown',onKey);document.body.classList.remove('trip-fullscreen');tripModel=null;
  }

@@ -1,58 +1,83 @@
-/* The preview keeps paper colours so original wire markings remain visible. */
-#sheetStudy{--sh-height:clamp(420px,57dvh,800px);min-width:0}
-.sh-bar,.sh-pages,.sh-tools,.sh-caption,.sh-selection,.sh-route,.sh-cross{display:flex;align-items:center;gap:7px;min-width:0}
-.sh-bar{gap:15px;margin-bottom:11px}.sh-bar>b{font-size:13px;flex:none;color:var(--sub)}
-.sh-bar>small{margin-left:auto;white-space:nowrap}
-.sh-pages{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:3px}
-.sh-pages button{white-space:nowrap;flex:none;padding:6px 14px;font-size:14px;border-radius:7px;font-weight:500}
-.sh-pages button span{font:12px Consolas,monospace;margin-right:8px;opacity:.85}
-.sh-pages [aria-pressed=true]{color:white;background:#087361;border-color:#087361}
-.sh-functions .sh-pages button{font-size:13px;background:none;padding:5px 11px;border:1px solid transparent;color:var(--sub)}
-.sh-functions .sh-pages button:hover,.sh-functions .sh-pages button[aria-pressed=true]{color:var(--accent);background:var(--light);border-color:color-mix(in srgb,var(--green) 26%,transparent);font-weight:650}
-.sh-work{display:grid;grid-template-columns:minmax(0,1fr) clamp(324px,28%,430px);align-items:start;gap:var(--gap)}
-.sh-board,.sh-detail,.sh-missing{border:1px solid var(--line);border-radius:13px;background:var(--card);min-width:0;box-shadow:var(--shadow)}
-.sh-board{overflow:hidden;position:sticky;top:calc(var(--hh) + 10px)}
-.sh-tools{padding:10px 12px;flex-wrap:wrap;gap:6px}
-.sh-tools button,.sh-cross button,.sh-selection button:not(.chip){font-size:13px;padding:5px 10px;line-height:1.5;border-radius:6px}
-.sh-tools button[aria-pressed=true]{background:var(--light);color:var(--green);border-color:transparent}
-.sh-tools button[data-sh-tool=plus],.sh-tools button[data-sh-tool=minus]{font-size:17px;line-height:19px;width:32px;padding-inline:4px}
-.sh-canvas{height:var(--sh-height);position:relative;background:#f8faf8;border-block:1px solid var(--line);min-height:0;overflow:hidden}
-.sh-canvas svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;position:absolute;inset:0}
-.sh-canvas svg:active{cursor:grabbing}
-.sh-canvas .sh-stroke,.sh-wire,.sh-curve{fill:none;stroke-linejoin:round;stroke-linecap:round}
+/* One page of the schematic occupies the full workspace. */
+#sheetStudy{height:100%;min-width:0;min-height:0}
+#sheetStudy .sh-board{display:flex;flex-direction:column;min-height:0;height:100%;border-radius:15px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+#sheetStudy .sh-toolbar,.sh-pages,.sh-tools,.sh-extra-panel{display:flex;align-items:center;min-width:0}
+#sheetStudy .sh-toolbar{padding:9px 12px;gap:12px;background:var(--card);border-bottom:1px solid var(--line)}
+.sh-pages,.sh-tools{gap:6px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.sh-pages{position:relative;flex:1}
+.sh-tools{flex:0 1 auto}
+.sh-extra{display:none}
+.sh-extra-panel{gap:inherit}
+#sheetStudy .guide-card>header i{color:#fff}
+#sheetStudy .sh-toolbar{position:relative;z-index:2}
+#sheetStudy .sh-toolbar :is(button,select){flex:none;height:34px;padding:5px 11px;font-size:14px;font-weight:550;border-radius:8px;white-space:nowrap}
+#sheetStudy .sh-pages button{background:transparent;color:var(--sub);border:1px solid transparent;padding-inline:9px}
+#sheetStudy .sh-pages span{font:13px Consolas,monospace;margin-right:6px;opacity:.84}
+#sheetStudy .sh-pages button[aria-pressed=true],#sheetStudy .sh-tools [aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:color-mix(in srgb,var(--accent) 20%,var(--soft));font-weight:650}
+#sheetStudy .sh-toolbar button:enabled:hover{color:var(--accent);border-color:var(--accent)}
+#sheetStudy .sh-toolbar [data-sh-tool=plus],#sheetStudy .sh-toolbar [data-sh-tool=minus]{font-size:18px;width:34px;padding:0}
+#sheetStudy #shRegion{width:clamp(168px,19vw,295px);text-align:left;padding-right:5px;color:var(--txt);cursor:pointer;background:var(--paper);margin-right:4px}
+#sheetStudy .sh-canvas{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate;background:#f9fbfa}
+#shDrawing{position:absolute;display:block;inset:0;width:100%;height:100%;touch-action:none;user-select:none;cursor:grab}
+#shDrawing:active{cursor:grabbing}
+#shDrawing :is(.sh-stroke,.sh-wire,.sh-curve,.sh-net-selected){fill:none;stroke-linejoin:round;stroke-linecap:round}
+.sh-veil{fill:#fafcfb;fill-opacity:.65}
+.sh-canvas .guide-lead path{stroke-dasharray:5 4;stroke-opacity:.8}
 .sh-stroke{stroke:#709c8e;stroke-width:1.3px}
-.sh-wire{stroke:#ff7a0a;stroke-width:3.5px;stroke-opacity:.85}
-.sh-wire.chosen{stroke:#e45e0d;stroke-width:4px}
-.sh-border{stroke:#008673;stroke-width:1.8px;stroke-opacity:.9}
-.sh-border.chosen{stroke:#006d5f;stroke-width:3px;fill:#09c38c27}
-.sh-hide .sh-light{visibility:hidden}
-.sh-target{cursor:pointer}.sh-curve{stroke:transparent;stroke-width:9px;pointer-events:stroke}
+.sh-wire{stroke:#ef7913;stroke-width:3.4px;stroke-opacity:.9}
+#shDrawing .sh-border{stroke:#0a8f79;stroke-width:1.8px;fill:#14c29a13}
+#shDrawing .sh-border.chosen{stroke:#006d5f;stroke-width:3px;fill:#09c38c27}
+#shDrawing .sh-selected{stroke:#107bcc;fill:#178cfb2a;stroke-width:3.5px}
+.sh-net-selected{stroke:#1778c6;stroke-width:4px}
+.sh-hide #shLights,.sh-hide+#shPins,.is-moving+#shPins{visibility:hidden}
+.sh-curve{stroke:transparent;stroke-width:9px;pointer-events:stroke;cursor:pointer}
 .sh-curve:hover{stroke:#0784d5bd;stroke-width:5px}
-.sh-symbol{fill:transparent;pointer-events:all;vector-effect:non-scaling-stroke}
-.sh-symbol:hover{fill:#0078c725;stroke:#0775ba;stroke-width:2px}
-.sh-caption{color:var(--sub);font-size:12px;padding:10px 14px;flex-wrap:wrap}
-.sh-caption small{font-size:12px}.sh-dot{width:9px;height:9px;background:#049c81;display:inline-block;border-radius:50%}
-.sh-dot.sh-orange{background:#fb7817;margin-left:8px}
-#shInspect{padding:9px 14px;font-size:13px;color:var(--sub);border-top:1px solid var(--line2);background:var(--paper);max-height:180px;overflow:auto}
-.sh-selection{flex-wrap:wrap}.sh-selection button:last-child{margin-left:auto}
-.sh-selection b{font-weight:500;color:var(--txt)}#shInspect p{margin:4px 0}
-.sh-route{flex-wrap:wrap;gap:6px;margin:6px 0}
-.sh-route i{font-size:17px;font-style:normal;color:var(--sub)}
-.sh-route .sh-spot{font:600 13px/1.45 Consolas,"Microsoft YaHei",monospace;border-radius:6px;background:var(--soft);color:var(--green);padding:4px 8px;max-width:100%;overflow-wrap:anywhere}
-.sh-route .sh-spot.forNet{background:var(--wire);border-color:var(--wireline);color:var(--net)}
-.sh-route .sh-spot:hover,.sh-route .sh-spot.sel{border-color:currentColor;box-shadow:0 0 0 1px currentColor}
-.sh-detail{padding:18px 20px;max-height:calc(var(--sh-height) + 144px);overflow:auto;scrollbar-width:thin;line-height:1.77;font-size:14px}
-.sh-detail h3{font-size:19px;margin:6px 0}.sh-detail h4{margin:16px 0 5px}
-.sh-detail .sh-intro p{color:var(--txt);font-weight:550;margin:8px 0 12px}.sh-detail p{margin:5px 0;color:var(--sub)}
-.sh-detail .sh-directions{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:13px}
-.sh-directions div{display:grid;grid-template-columns:33px 1fr;gap:4px}.sh-directions div+div{margin-top:6px}.sh-directions b{color:var(--accent)}
-.sh-cross{margin-top:10px;flex-wrap:wrap}.sh-cross button{color:var(--green)}
-.sh-parts>div{border-top:1px solid var(--line2);padding-top:9px;margin-top:8px}
-.sh-parts p,.sh-detail small,.sh-detail .note{font-size:13px}.sh-detail .note{padding:11px}
-.sh-wide{width:100%}.sh-missing{padding:11px 15px;color:var(--sub);font-size:13px;margin-top:16px}
+.sh-symbol,.sh-pin{fill:transparent;pointer-events:all;vector-effect:non-scaling-stroke;cursor:pointer}
+.sh-symbol:hover,.sh-pin:hover{fill:#0078c725;stroke:#0775ba;stroke-width:2px}
+.sh-pin:hover{fill:#3b9ddc}
+#shStatus{position:absolute;right:13px;top:12px;z-index:6;display:flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:calc(100% - 26px);padding:7px 10px;border:1px solid var(--line);border-radius:10px;box-shadow:0 3px 14px #06232320;background:var(--card);color:var(--txt);font-size:14px}
+#shStatus button{padding:4px 9px}
+.sh-principle{padding-top:7px}
+.sh-principle summary{font-size:14px;color:var(--sub);margin:8px 0 3px}
+.sh-principle small{display:block;margin-top:12px;color:var(--sub)}
+.sh-principle>b{display:block;color:var(--accent);margin:11px 0 5px}
+.sh-principle .sh-wide{width:100%;margin-top:14px}
+.sh-route{display:flex;flex-wrap:wrap;gap:6px}
+.sh-area{fill-opacity:.06;stroke-width:1.8px;stroke-dasharray:5 4;rx:6}
+#shPins{position:absolute;inset:0;pointer-events:none}
+#shPins button{position:absolute;pointer-events:auto;display:flex;align-items:center;max-width:min(190px,25%);top:0;left:0;gap:7px;padding:3px 9px 3px 4px;border-radius:9px;box-shadow:0 1px 8px #03191f32;background:#fff;color:#142f3b;border:1px solid var(--zone);font-size:14px;font-weight:650}
+#shPins button b{background:var(--zone);color:#fff;white-space:nowrap;font:600 14px/23px Consolas,monospace;padding-inline:4px;border-radius:6px}
+#shPins button span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#shPins button:hover{box-shadow:0 0 0 2px var(--zone)}
 body:has(.sh-full){overflow:hidden}
-.sh-full .sh-board{position:fixed;inset:12px;z-index:10;display:flex;flex-direction:column;box-shadow:0 0 0 24px #081c28b3}
-.sh-full .sh-canvas{flex:1;height:auto}.sh-full #shInspect{flex-shrink:0}
-@media(max-width:1310px){.sh-detail{padding:15px}.sh-tools{padding:8px}.sh-tools button{font-size:12px;padding-inline:8px}.sh-bar>small{display:none}}
-@media(max-width:960px){.sh-work{grid-template-columns:minmax(0,1fr)}.sh-detail{max-height:none}.sh-board{position:static}#sheetStudy{--sh-height:clamp(310px,54dvh,640px)}}
-@media(max-width:620px){#sheetStudy{--sh-height:clamp(270px,42dvh,470px)}.sh-tools{gap:5px}.sh-tools button{font-size:12px;padding:5px 7px}.sh-tools .push{display:none}.sh-bar{gap:7px;margin-bottom:7px}.sh-pages button,.sh-functions .sh-pages button{font-size:13px;padding:6px 9px}.sh-caption{padding:8px 12px;gap:5px}.sh-caption small{width:100%}.sh-detail h3{font-size:18px}.sh-full .sh-board{inset:4px}.sh-full #shInspect{max-height:24dvh}.sh-full .sh-caption small{display:none}}
+#sheetStudy.sh-full .sh-board{position:fixed;inset:8px;z-index:12;height:auto;box-shadow:0 0 0 16px var(--bg)}
+.native #sheetStudy.sh-full .sh-board{top:calc(var(--hh) + 8px)}
+@media(max-width:1190px){
+ #sheetStudy .sh-toolbar{gap:6px;padding:7px}
+ .sh-tools,.sh-pages{gap:3px}
+ #sheetStudy .sh-toolbar :is(button,select){padding-inline:7px}
+ #sheetStudy .sh-pages span{display:none}
+ #sheetStudy #shRegion{width:clamp(148px,17vw,205px)}
+}
+@media(max-width:965px){
+ #sheetStudy .sh-toolbar{display:grid;grid-template-columns:minmax(0,1fr)}
+ .sh-pages,.sh-tools{width:100%}
+ #sheetStudy #shRegion{flex:1 0 158px}
+ #sheetStudy .sh-toolbar :is(button,select){height:32px}
+ #sheetStudy .sh-pages span{display:inline}
+}
+@media(max-width:690px){
+ #sheetStudy .sh-toolbar{padding:5px;gap:4px}
+ #sheetStudy .sh-tools{overflow:visible}
+ #sheetStudy #shRegion{flex:1 1 auto;min-width:0;margin-right:0}
+ .sh-extra{display:block}
+ .sh-extra-panel{display:none;position:absolute;top:calc(100% + 4px);right:6px;background:var(--card);padding:6px;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 18px #041e3538}
+ .sh-extra[aria-expanded=true]+.sh-extra-panel{display:flex}
+ #sheetStudy .sh-toolbar :is(button,select){font-size:13px;height:30px}
+ #sheetStudy .sh-pages button{flex:auto}
+ #sheetStudy .sh-pages span{display:none}
+ #shPins button{padding:2px}
+ #shPins button span{display:none}
+ #shStatus{right:5px;top:5px;padding:4px 6px}
+ #shStatus button{font-size:12px;padding:4px 5px}
+}
