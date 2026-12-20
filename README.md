@@ -8,11 +8,11 @@
 
 [![下载 TraceCat.exe · Windows x64](docs/download.svg)](https://github.com/fightingZane/TraceCat/releases/latest/download/TraceCat.exe)
 
-[下载 30 秒宣传片](https://github.com/fightingZane/TraceCat/releases/download/v1.0.0/TraceCat.mp4)　·　[版本说明与文件校验](https://github.com/fightingZane/TraceCat/releases/latest)　·　[从源码运行](#从源码运行)
-
-[![点击下载完整宣传片，查看双灯板元件查询与同步追线演示](docs/preview.gif)](https://github.com/fightingZane/TraceCat/releases/download/v1.0.0/TraceCat.mp4)
+[版本说明与文件校验](https://github.com/fightingZane/TraceCat/releases/latest)　·　[从源码运行](#从源码运行)
 
 </div>
+
+https://github.com/user-attachments/assets/3784ede1-f8c9-49d8-8548-d063ae55adb4
 
 ## 双击就能开始
 
