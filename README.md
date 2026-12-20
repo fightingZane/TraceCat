@@ -1,0 +1,77 @@
+# PCB Learn
+
+在同一屏看原理图和 PCB，点一个引脚，两张图同步高亮。支持导入嘉立创 EDA 专业版的 `.epro` 和 `.epro2` 工程。本地解析，支持离线讲义，无需模型密钥。
+
+![双灯指示板的第 2 步，左边选中 SW_OUT，两张图同时标出按键和限流电阻的连接](docs/demo.png)
+
+## 先试一条线
+
+打开内置的**双灯指示板**。这是一块用代码生成的虚构电路，有两条并联的支路。为什么松开按键后，只有黄灯会熄灭？
+
+1. 在 **部件查询** 点开关 `SW1`，或按 `/` 搜索 `SW1.2`。右侧浮窗显示引脚和相连的器件。点另一个元件可直接换对象，按 Esc 关闭。
+2. 进入 **原理讲解 → 对照讲解**，选「按下才亮的黄灯」。默认点亮整条路径。点两次「下一步」，看 `SW1.2` 和 `R2.1` 之间的 `SW_OUT`。
+3. 从任一侧点焊盘或线，另一侧会自动定位。关掉「自动跟随」可以只看高亮。临时查询完，关闭浮窗回到原来的步骤。
+4. 对照「常亮的绿灯」就能看出差别。电源到绿灯的路径绕开了开关，所以松开开关只会切断黄灯的回路。
+
+| 想做什么 | 从哪里进 |
+| --- | --- |
+| 按功能、类别、页码或接口找引脚 | 部件查询 → 分类索引 |
+| 看整块板的模块和走线 | 原理讲解 → PCB 讲解 |
+| 选图纸页，按功能分段读 | 原理讲解 → 原理图讲解 |
+| 一步一步核对焊盘与原理图 | 原理讲解 → 对照讲解 |
+| 看整板分工、精读内容和解析依据 | 原理讲解 → 更多资料，内容随工程变化 |
+
+## 从源码运行
+
+推荐使用 Windows 11 x64、Python 3.13 和 PowerShell。首次启动时，未构建桌面窗口的源码版使用本机浏览器。
+
+```powershell
+git clone https://github.com/fightingZane/PCB-Learn.git
+cd PCB-Learn
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
+```
+
+需要手动选择浏览器时，运行 `.\.venv\Scripts\python.exe app.py --no-open --port 18726 --status url.txt`，打开 `url.txt` 中的本机地址。按 Ctrl+C 停止该服务。
+
+点「导入工程」或拖入文件。单个文件上限 64 MiB，暂不支持加密包。多板工程会分开显示。按住拖动平移，滚轮缩放，点「全图」复位。使用「导出讲义」保存可独立打开的 HTML。
+
+## 测试与构建
+
+```powershell
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -B tools/offline.py
+```
+
+第二条命令生成 `dist/离线讲义/demo.html`。如果想从导入入口测试同一电路，运行下面的命令，在当前目录生成一份虚构工程。
+
+```powershell
+.\.venv\Scripts\python.exe -c "from pathlib import Path; import demo; Path('demo.epro2').write_bytes(demo.archive())"
+```
+
+构建 Windows 独立程序还需要 .NET Framework 4.x 的 x64 C# 编译器、.NET SDK 和 WebView2 Runtime。构建脚本从 NuGet 缓存读取指定版本的 WebView2 SDK。首次构建可用下列命令准备缓存并打包。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+dotnet new classlib -o build/sdk
+dotnet add build/sdk package Microsoft.Web.WebView2 --version 1.0.4370.26
+.\.venv\Scripts\python.exe -B tools/build.py
+```
+
+生成的程序位于 `dist/PCB-Learn-Open.exe`。WebView2 窗口不可用时会尝试系统浏览器。
+
+## 数据与判断边界
+
+- 原文件只读。解析结果默认保存在 `%LOCALAPPDATA%\PCB-Learn-Open\projects`，可用 `PCB_LEARN_OPEN_HOME` 修改数据根目录。本机服务只监听回环地址，不提供多用户认证。
+- 缓存与讲义可能包含文件名、器件、网络、坐标和预览。公开分享前请自行核对内容。仓库仅附虚构示例。
+- 自动讲解来自位号、型号、引脚和连接关系。箭头表示读图顺序。整条网络高亮时可能包含其他分支。缺少布线记录时只能标出已知的端点。
+- 接线关系不能证明实际电平、固件行为或实物导通。请用原始 EDA 工程和实测结果核对关键结论。
+
+## 源码导航
+
+- `importer.py`、`legacy.py`、`pro.py`、`render.py` 解析工程与预览。
+- `analyze.py` 按功能归类，`walk.py` 从网络两端生成追线步骤，`demo.py` 定义示例和逐段讲解。
+- `library.py` 管理本机工程和离线导出，`app.py` 启动服务，`assets/` 包含交互界面，`tools/ReaderWindow.cs` 实现 Windows 窗口。
+
+[MIT License](LICENSE)

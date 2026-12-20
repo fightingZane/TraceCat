@@ -1,0 +1,29 @@
+# User projects, previews, exports and local runtime profiles
+*.epro
+*.epro2
+*.epru
+*.json.gz
+*.zip
+*.log
+projects/
+WebView2/
+dist/
+build/
+samples/
+*.spec
+*.exe
+*.dll
+
+# Development environments
+.env
+.env.*
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.playwright-cli/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

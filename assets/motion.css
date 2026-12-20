@@ -1,0 +1,32 @@
+/* Move the active line without replacing the tab buttons or losing keyboard focus. */
+#nav{overflow-y:hidden;scrollbar-width:thin}
+#nav button{position:relative;border-bottom-color:transparent}
+.nav-ink{position:absolute;inset:auto 0 0;height:3px;background:var(--accent);border-radius:3px 3px 0 0;pointer-events:none;transform-origin:left center}
+#canvas{overflow:hidden}
+svg.is-moving{overflow:visible;transform-origin:50% 50%;will-change:transform}
+dialog::backdrop{backdrop-filter:none}
+.is-moving + :is(.trip-tags,.pair-tags){visibility:hidden}
+.is-moving :is(.walk-ring,.pair-main){filter:none}
+@keyframes rise{from{opacity:.45;translate:0 5px}to{opacity:1;translate:none}}
+@keyframes unfold{from{opacity:.4;translate:-6px 0}to{opacity:1;translate:none}}
+@keyframes show-paper{from{opacity:.55}to{opacity:1}}
+@keyframes shade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ ::view-transition-group(root){animation-duration:135ms}
+ ::view-transition-old(root),::view-transition-new(root){animation-duration:135ms;animation-timing-function:ease-out}
+ #side.open,.mind-steps{animation:unfold 165ms cubic-bezier(.2,.78,.25,1)}
+ .atlas-detail:not([hidden]),#matches:not([hidden]),#viewer[open] .panel>h2,.sh-selection,.lampLine:not([hidden]){animation:rise 150ms ease-out}
+ dialog[open],.trip-full,.sh-full,.at-full,.pair-full,details[open]>.scroll{animation:show-paper 145ms ease-out}
+ dialog[open]::backdrop{animation:shade 145ms ease-out}
+ #side a, main button:not(.atlas-pin),dialog button:not(.win-button){
+   transition:background-color .13s,border-color .13s,color .13s,scale .12s cubic-bezier(.2,.78,.25,1)
+ }
+ main button:enabled:active:not(.atlas-pin,[data-tab],.atlas-card),#side a:active{scale:.972}
+ .atlas-card,.atlas-line,.atlas-pin{transition:color .12s,background-color .12s,border-color .12s,stroke .12s,opacity .12s}
+ .at-wires,.trip-draft,.pair-base,#trip-legend button{transition:opacity 135ms ease-out}
+ #side,body,main :is(.module,.goal,.modList,.trip-center,.sh-detail,.pair-pane,#pairInfo,.portGroup){transition:background-color 150ms,border-color 150ms}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

@@ -1,0 +1,131 @@
+/* The sidebar and sticky study panels use this same height. */
+:root{--hh:46px;--tool-size:33px;--caption-width:46px}
+#titlebar{
+ gap:8px;padding:0 13px;user-select:none;
+ background:var(--card);color:var(--txt);
+}
+#titlebar svg:not(.app-wordmark),#windowControls svg{
+ display:block;width:19px;height:19px;fill:none;stroke:currentColor;
+ stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+}
+#home{display:flex;align-items:center;gap:7px;flex:none;border-radius:8px}
+#home .app-wordmark{display:block;pointer-events:none}
+#home img{display:block;transition:transform .16s ease-out}
+#home:hover img{transform:translateY(-1px)}
+#home:active img{transform:scale(.94)}
+#boardTitle{
+ flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ margin-left:5px;padding-left:14px;border-left:1px solid var(--line);
+ font-size:16px;font-weight:600;line-height:20px;letter-spacing:.015em;
+}
+#titlebar .board-tools{display:flex;flex:none;align-items:center;gap:4px}
+#titlebar #menu,#titlebar .board-tools>*{
+ flex:none;width:var(--tool-size);height:var(--tool-size);padding:0;
+ border:1px solid transparent;border-radius:8px;color:var(--sub);background:transparent;
+ transition:color .12s,background-color .12s,border-color .12s,transform .12s;
+}
+#titlebar #menu{display:grid;place-items:center}
+#titlebar .board-tools>*{display:grid;place-items:center}
+#titlebar #lookup{
+ display:flex;justify-content:center;gap:7px;width:auto;min-width:var(--tool-size);
+ padding-inline:8px;margin-right:3px;background:var(--paper);border-color:var(--line);
+}
+#titlebar #lookup svg{margin:0}
+#titlebar #lookup kbd{
+ display:grid;place-items:center;width:17px;height:19px;
+ font:12px/1 Consolas,monospace;margin:0;padding:0;color:inherit;
+}
+#titlebar #theme svg{grid-area:1/1;transition:opacity .15s,transform .23s ease-out}
+[data-theme=light] #theme .sun,[data-theme=dark] #theme .moon{opacity:0;transform:rotate(-50deg) scale(.4)}
+#titlebar #menu:is(:hover,[aria-expanded=true]),#titlebar .board-tools>:hover,#titlebar #lookup:hover{
+ color:var(--accent);background:var(--light);border-color:var(--light);
+}
+#titlebar #add{background:var(--accent);color:var(--card)}
+#titlebar #add:hover{background:var(--green);border-color:var(--green)}
+#titlebar #menu:active,#titlebar .board-tools>:active{transform:scale(.93)}
+
+/* Native controls stay hidden until WebView2 confirms the window state. */
+#windowSlot{display:none}
+.native #titlebar{
+ -webkit-app-region:drag;app-region:drag;
+ padding-right:0;z-index:16;
+}
+.native #titlebar .push{min-width:clamp(18px,7vw,110px)}
+.native #titlebar :is(button,a),.native #windowControls,.native #windowControls button{
+ -webkit-app-region:no-drag;app-region:no-drag;
+}
+.native #windowSlot{
+ display:flex;flex:none;align-items:center;height:100%;position:relative;
+ width:calc(3 * var(--caption-width));margin-left:6px;
+}
+#windowSlot::before{
+ content:"";position:absolute;left:0;width:1px;height:19px;
+ background:var(--line);pointer-events:none;
+}
+#windowControls{display:flex;height:100%}
+#windowControls button{
+ display:grid;place-items:center;height:100%;width:var(--caption-width);
+ padding:0;border:0;border-radius:0;background:transparent;color:var(--txt);
+ outline-offset:-3px;transition:background-color .12s,color .12s;
+}
+#windowControls svg{width:16px;height:16px;stroke-width:1.2;transition:transform .1s}
+#windowControls button:hover{background:var(--line2)}
+#windowControls button:active{background:var(--line)}
+#windowControls button:active svg{transform:scale(.88)}
+#windowControls #winClose:hover{background:#c42b1c;color:white}
+#windowControls #winClose:active{background:#a22217;color:white}
+#winMax.maximized .maximize,#winMax:not(.maximized) .restore{display:none}
+
+/* Full-page diagrams and modal dialogs must leave space for the caption. */
+.native .at-full{top:var(--hh)}
+.native .at-full .atlas-field{min-height:calc(100dvh - var(--hh) - 100px)}
+.native .trip-center.trip-full{top:calc(var(--hh) + 8px)}
+.native .sh-full .sh-board{top:calc(var(--hh) + 12px)}
+.native #pairStudy.pair-full{top:var(--hh);height:calc(100dvh - var(--hh))}
+.native #dragveil{top:var(--hh)}
+.native #upload::backdrop{top:var(--hh)}
+.native #upload[open]{top:var(--hh);max-height:calc(100dvh - var(--hh) - 16px)}
+.native #upload>#windowControls{position:fixed;top:0;right:0;height:calc(var(--hh) - 1px)}
+.native body:has(#upload[open]) #titlebar :is(#menu,#home,.board-tools){opacity:.48}
+
+@media(max-width:680px){
+ #titlebar{gap:5px;padding-inline:7px}
+ #titlebar .board-tools{gap:2px}
+ #boardTitle{font-size:15px;padding-left:9px}
+ #home img{width:26px;height:26px}
+ #home .app-wordmark{width:70px}
+ #titlebar #lookup kbd{display:none}
+ #titlebar #lookup{width:var(--tool-size);margin-right:0;padding:0;background:transparent;border-color:transparent}
+ :root{--caption-width:36px}
+ .native #windowSlot{margin-left:1px}
+ .native .sh-full .sh-board{top:calc(var(--hh) + 4px)}
+}
+@media(max-width:558px){
+ #home .app-wordmark{display:none}
+ #boardTitle{border:0;margin-left:0;padding-left:0}
+}
+@media(max-width:540px){
+ :root.native{--caption-width:31px;--tool-size:30px}
+ .native #titlebar{gap:3px}
+ .native #titlebar .push{min-width:0}
+}
+@media(max-width:375px){
+ :root.native{--caption-width:27px;--tool-size:26px}
+ .native #titlebar .board-tools{gap:0}
+ .native #boardTitle{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ #titlebar #menu,#titlebar .board-tools>*,#titlebar #theme svg,#home img,
+ #windowControls button,#windowControls svg{transition:none}
+ #titlebar #menu:active,#titlebar .board-tools>:active,#home:is(:hover,:active) img,
+ #windowControls button:active svg{transform:none}
+}
+#titlebar .tool-label{display:none}
+@media(min-width:930px){
+ #titlebar .board-tools :is(#export,#add){display:flex;align-items:center;justify-content:center;gap:6px;width:auto;padding-inline:11px}
+ #titlebar .tool-label{display:inline;white-space:nowrap;font-size:13px}
+ #titlebar #lookup{width:clamp(209px,18vw,304px);margin-right:6px}
+ #titlebar #lookup kbd{margin-left:auto}
+ #titlebar :is(#export,#add) svg{width:17px;height:17px}
+}
+.native, .native #side{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--sub) 45%,transparent) var(--card)}

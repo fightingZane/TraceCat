@@ -1,0 +1,56 @@
+
+.logo img{width:33px;height:33px}
+.trip-deck{display:grid;grid-template-columns:clamp(180px,17.3cqw,252px) minmax(0,1fr) clamp(275px,29cqw,425px);align-items:start;gap:14px}
+.trip-layout .goal{padding:12px 16px;margin-bottom:14px}.trip-layout .goal p{font-size:14px}
+.trip-center,.mind-tree{position:sticky;top:calc(var(--hh) + 12px);min-width:0}
+.mind-tree{padding:12px 10px 17px;max-height:calc(100dvh - var(--hh) - 28px);overflow:auto}
+.mind-title,.trip-heading,.trip-tools,.trip-buttons,.trip-foot,#trip-legend{display:flex;align-items:center;gap:7px}
+.mind-title{padding:1px 4px 10px;justify-content:space-between;font-size:15px}.mind-root{padding:8px;border-radius:7px;font-size:13px;font-weight:600;color:var(--accent);background:var(--soft);border:1px solid var(--line2)}
+.mind-trunk,.mind-steps{margin-left:8px;padding-left:10px;border-left:1px solid var(--line)}
+.mind-group{position:relative}.mind-group:before,.mind-steps>button:before{content:"";height:1px;width:10px;background:var(--line);position:absolute;top:18px;left:-11px}
+.mind-tree button{padding:8px 5px;gap:6px;font-size:13px;align-items:center;white-space:normal}.mind-tree button i,.mind-tree small{font-size:11px}
+.mind-steps{margin:2px 0 5px 11px;border-color:var(--line)}.mind-steps button{display:block;position:relative;background:var(--paper);margin:5px 0;font-weight:400;border-radius:6px;line-height:1.5;padding:6px 7px}
+.mind-steps button.is-step{border:1px solid var(--accent);background:var(--soft)}
+.mind-steps b,.mind-steps small{display:block;font:600 13px/1.55 Consolas,"Microsoft YaHei",monospace}.mind-steps small{font-size:11px;font-weight:400}
+.mind-steps i,#trip-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--step);margin-right:5px;box-shadow:inset 0 0 0 1px #1f515436}
+.trip-center{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
+.trip-heading{padding:10px 13px}.trip-heading b{font-size:15px}.trip-heading button,.trip-tools button,.trip-buttons button,.trip-foot button{padding:5px 9px;font-size:12px;white-space:nowrap}
+.trip-paper{background:radial-gradient(#5d949433 1px,transparent 1px) 0 0/16px 16px,#0c2830;color:#d8eae9}
+.trip-tools{padding:8px 12px;gap:6px}.trip-tools button,.trip-tools small{color:#d8eae9}.trip-tools button,#trip-legend button{background:#173b42;border:1px solid #446364;color:#ecf8f9;border-radius:6px}
+.trip-tools button:hover,#trip-legend button:hover{background:#26525a}.trip-tools button{padding:4px 9px}
+.trip-map{position:relative;aspect-ratio:1.14;min-height:305px;max-height:clamp(330px,54dvh,750px);overflow:hidden;isolation:isolate;touch-action:none;user-select:none;background:#081e27}
+.trip-map svg{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab}.trip-map svg:active{cursor:grabbing}.trip-map .trip-image{filter:saturate(.52) brightness(.73);pointer-events:none}
+.trip-map .trip-component{stroke-width:2.1;cursor:pointer}.trip-wire,.trip-halo{fill:none;stroke-linecap:round;stroke-linejoin:round}.trip-wire{stroke-width:3.3px;cursor:pointer}.trip-halo{stroke:#061d24;stroke-width:6px;opacity:.88;pointer-events:none}
+.trip-wire:hover{stroke-width:5px}.trip-pad{cursor:pointer}.trip-pad:hover{stroke:white;stroke-width:3px}
+.trip-tags{position:absolute;inset:0;pointer-events:none}.trip-tags i,.trip-tags button{position:absolute}
+.trip-tags i{display:block;height:1.8px;transform-origin:0 50%;box-shadow:0 0 0 1px #03171a66}
+.trip-tags button{pointer-events:auto;z-index:1;height:23px;font:700 12px/20px Consolas,"Microsoft YaHei",monospace;white-space:nowrap;padding:0 4px;border-radius:5px;background:#0c2128f5;border:1px solid var(--step);color:var(--step);box-shadow:0 1px 5px #0005;text-overflow:ellipsis;overflow:hidden}
+.trip-tags button:hover{background:var(--step);color:#10202b}
+#trip-legend{padding:8px 12px;flex-wrap:wrap;gap:6px}#trip-legend button{font:600 13px/1.5 Consolas,"Microsoft YaHei",monospace;padding:4px 8px;max-width:100%}#trip-legend button.faded{opacity:.65}
+#trip-legend small{color:#cfdee2}#trip-note{font-size:12px;color:#ffdb93;padding:0 12px 9px}.trip-buttons{padding:12px 14px 6px}.trip-buttons small{font-size:12px}#trip-explain{font-size:14px;padding:7px 14px 10px}#trip-explain .hint{font-size:12px;margin-top:6px}#trip-explain button{margin:2px}#trip-explain p{margin:5px 0}
+.trip-foot{border-top:1px solid var(--line);padding:7px 14px;font-size:12px;color:var(--sub);justify-content:space-between}
+.trip-center .alert{margin:5px 12px 12px;padding:9px 12px;font-size:13px}.trip-deck .module{padding:18px;font-size:14px}.trip-deck h2{font-size:20px}.trip-deck .purposeBig{font-size:15px}.trip-deck .io{display:block;margin:12px 0}.trip-deck .io div{padding:8px 10px;display:grid;grid-template-columns:32px 1fr;align-items:baseline;gap:4px}.trip-deck .io div p{font-size:13px;margin:0}.trip-deck .io div:last-child{margin-top:4px}.trip-deck .io>b{display:none}.trip-deck .module h3{font-size:16px;margin-top:18px}
+.trip-deck .trace{padding:12px 8px;gap:6px;flex-wrap:wrap;margin:5px 0}.trip-deck .module .chip{font-size:12px}.trip-deck .fold{padding:0 9px}.trip-deck .note{padding:12px}
+.trip-center.trip-full{position:fixed;inset:8px;z-index:12;display:flex;flex-direction:column;overflow:auto;border:1px solid var(--line);box-shadow:0 0 0 50px #081c28d9}
+.trip-full .trip-paper{flex:auto;display:flex;flex-direction:column;min-height:330px}.trip-full .trip-map{min-height:240px;aspect-ratio:unset;flex:1;width:100%;max-height:none}.trip-full .alert,.trip-full .trip-foot{display:none}
+body.trip-fullscreen{overflow:hidden}
+@container(max-width:1080px){
+ .trip-deck{grid-template-columns:178px minmax(0,1fr) 260px;gap:10px}
+ .trip-deck .module{padding:14px}.trip-heading{padding:9px;gap:5px}.trip-heading b{font-size:14px}.trip-heading button{font-size:12px;padding:5px 7px}
+}
+@container(max-width:910px){
+ .trip-deck{grid-template-columns:190px minmax(0,1fr)}.trip-center{position:static}.trip-deck .module{grid-column:2}
+ .trip-deck .mind-tree{display:block;position:sticky;grid-row:1/3;height:auto;max-height:calc(100dvh - var(--hh) - 28px);overflow-y:auto}.mind-tree .mind-group button{width:100%}
+}
+@container(max-width:655px){
+ .trip-deck{display:flex;flex-direction:column}.trip-center,.trip-deck .module,.trip-deck .mind-tree{width:100%}
+ .trip-deck .mind-tree{padding:6px;position:static;max-height:none;overflow:visible}
+ .trip-layout .goal{display:none}.mind-trunk{margin:0;padding:0;border:none;display:flex;overflow-x:auto;gap:4px}.mind-group{position:static;flex:none}.mind-group:before,.mind-steps button:before,.mind-title,.mind-root,.mind-group>button small{display:none}
+ .mind-group button{width:auto;white-space:nowrap}.mind-steps{display:none}
+ .trip-map{min-height:240px;aspect-ratio:1.05}.trip-buttons{padding:9px 10px 3px;gap:6px}.trip-heading b{font-size:13px}.trip-heading button{padding:4px 6px}
+ .trip-deck .module{padding:15px}.trip-tools,#trip-legend{padding:7px 9px}.trip-tools button{padding:3px 7px}.trip-buttons button{padding:5px 7px}
+}
+@media(max-width:540px){.logo img{width:23px;height:23px}}
+.trip-center{display:flex;flex-direction:column}.trip-heading{order:-2}.trip-buttons{order:-1;padding:0 12px 10px}.trip-map{max-height:clamp(310px,48dvh,740px)}
+.trip-center.trip-full .trip-map{max-height:none}.trip-center.trip-full .trip-buttons{padding-bottom:8px}
+@container(max-width:655px){.trip-buttons{padding:0 9px 9px}}

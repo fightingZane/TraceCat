@@ -1,0 +1,163 @@
+/* The diagram viewport is shared by all study modes. */
+:root{
+ --page-gutter:22px;--study-height:68px;
+ --study-space:calc(100dvh - var(--hh) - var(--study-height) - 12px);
+}
+#layout{display:block}
+#layout main{max-width:none;padding:0 var(--page-gutter) 12px;font-size:16px}
+
+/* Keep drawings in place when the project drawer opens. */
+#layout #side{
+ display:none;position:fixed;inset:var(--hh) auto 0 0;z-index:15;
+ width:min(306px,calc(100vw - 24px));height:calc(100dvh - var(--hh));max-height:none;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ padding:21px 13px 20px;background:var(--card);box-shadow:8px 10px 28px #00192322;
+}
+#layout #side.open{display:block}
+#side .endnote{display:none}
+#side .rail{padding:0 10px 12px;font-size:17px}
+#side .rail:not(:first-child){padding-top:16px;border-top:1px solid var(--line)}
+#side .groupTitle{font-size:13px;letter-spacing:.02em}
+#side section{margin-bottom:19px}
+#side a{gap:11px;padding:10px 12px;font-size:15px;line-height:1.5}
+#side a.current{box-shadow:inset 3px 0 var(--accent)}
+#side a small{font-size:13px}
+
+/* Primary tabs and the tools for the active tab. */
+#studyBar,#modeTools,#nav button,#modeTools>button,.quick-search{display:flex;align-items:center}
+#studyBar{height:var(--study-height);justify-content:space-between;gap:20px}
+#nav{flex:none;gap:27px;margin:0;border:0;overflow:visible}
+#nav button{
+ justify-content:center;gap:7px;height:46px;padding:0 2px;border:0;
+ font-size:19px;font-weight:550;letter-spacing:.015em;
+}
+#nav button.sel{font-weight:700}
+#nav button:focus-visible{border-radius:5px}
+#studyBar svg{display:block;flex:none;width:18px;height:18px}
+#modeTools{min-width:0;gap:4px}
+#modeTools>button{
+ height:38px;padding:0 14px;gap:6px;justify-content:center;
+ font-size:15px;line-height:1.4;white-space:nowrap;
+}
+#modeTools>button[data-tab]{background:transparent;border-color:transparent;color:var(--sub)}
+#modeTools>button[data-tab]:enabled:hover{background:var(--card);color:var(--accent)}
+#modeTools>button[data-tab].sel{
+ color:var(--accent);font-weight:650;background:var(--light);
+ border-color:color-mix(in srgb,var(--accent) 18%,var(--light));
+}
+#modeTools #moreStudy{margin-left:10px;flex:none}
+#moreStudy svg{width:15px;height:15px;transition:transform .16s ease-out}
+#moreStudy[aria-expanded=true] svg{transform:rotate(180deg)}
+.quick-box{min-width:0;width:clamp(240px,28vw,455px)}
+.quick-search{
+ min-width:0;width:100%;gap:9px;height:39px;
+ color:var(--sub);background:var(--card);border:1px solid var(--line);
+ border-radius:9px;padding:0 12px;
+}
+.quick-search:focus-within{
+ color:var(--accent);border-color:var(--accent);
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent);
+}
+#partQuery{padding:0;border:none;background:transparent;flex:1;height:100%;font-size:15px;outline:none}
+#partQuery::placeholder{color:var(--sub)}
+
+/* Make long explanations readable without scaling diagram labels or map targets. */
+.mind-root{display:none}
+.mind-title,.trip-heading b,.sh-detail h4,.trip-deck .purposeBig,.at-study p,.at-article{font-size:16px}
+.mind-tree button,.mind-steps b,.at-io,.sh-pages button,.sh-functions .sh-pages button,
+.trip-deck .module .chip,.sh-route .sh-spot,.sh-parts p,.sh-detail .note,#shInspect{font-size:14px}
+.mind-steps small,.mind-tree button i{font-size:12px}
+.trip-layout .goal p,.trip-deck .io div p,.sh-detail .sh-directions,.at-goal,
+.trip-deck .module :is(.note,.partsList p,.fold summary),#trip-explain,.walk-copy,.pair-explain{font-size:15px}
+.trip-deck .module,.sh-detail{font-size:16px;line-height:1.74}
+.trip-deck .module h3,.at-study h3{font-size:18px}
+.trip-deck .module h2,.sh-detail h3{font-size:21px}
+.trip-deck .io div{grid-template-columns:36px minmax(0,1fr);gap:5px}
+.trip-deck .io small,.trip-buttons small,#trip-explain .hint,.sh-caption,.sh-caption small{font-size:13px}
+.trip-layout .goal{padding:8px 15px;gap:15px;margin-bottom:12px}
+.trip-layout .goal p{flex:1;line-height:1.6}
+.trip-layout .goal button{flex:none;white-space:nowrap;padding:5px 10px}
+#trip-explain .hint:empty{display:none}
+.at-name b{font-size:clamp(15px,1.27cqw,18px)}
+.at-note{font-size:clamp(13px,1.12cqw,15px)}
+.at-actions{flex-wrap:wrap}
+.walk-copy h4,.pair-head label,.pair-head button,.sh-bar>b{font-size:14px}
+#pairInfo button,.pair-summary strong{font-size:13px}
+
+/* Size the map from the space left by the controls and step text. */
+@media(min-width:961px){
+ .trip-layout,#sheetStudy{
+  display:flex;flex-direction:column;height:var(--study-space);min-height:455px;
+ }
+ .trip-layout .goal{flex:none;max-height:clamp(70px,13dvh,120px);overflow:auto}
+ .trip-deck,.sh-work{
+  flex:1;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;
+ }
+ .trip-deck{
+  grid-template-columns:clamp(190px,17.2cqw,288px) minmax(0,1fr) clamp(290px,28cqw,462px);
+ }
+ .trip-deck :is(.mind-tree,.module),.sh-detail{
+  position:static;min-height:0;max-height:none;overflow:auto;scrollbar-width:thin;
+ }
+ .trip-center:not(.trip-full){
+  position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto minmax(216px,1fr) auto auto;min-height:0;overflow:auto;
+ }
+ .trip-center:not(.trip-full)>:is(.trip-heading,.trip-buttons,.trip-paper,.alert){grid-column:1/-1}
+ .trip-center:not(.trip-full) .trip-paper{min-height:0;display:flex;flex-direction:column}
+ .trip-center:not(.trip-full) .trip-map{flex:1;min-height:120px;max-height:none;aspect-ratio:auto}
+ .trip-center:not(.trip-full) .trip-foot{align-self:center;padding:0 12px 0 0;border:0}
+ .trip-foot span{display:none}
+ #trip-legend,#trip-note{max-height:82px;overflow:auto;scrollbar-width:thin}
+ #trip-explain{max-height:clamp(84px,12dvh,144px);overflow:auto;scrollbar-width:thin}
+ .sh-bar{flex:none;margin-bottom:7px}
+ #sheetStudy:not(.sh-full) .sh-board{position:static;min-height:0;display:flex;flex-direction:column}
+ #sheetStudy:not(.sh-full) .sh-canvas{height:auto;flex:1}
+ #shInspect{max-height:clamp(75px,14dvh,160px)}
+ .sh-missing{flex:none;max-height:24%;overflow:auto;padding:8px 14px;margin:10px 0 0}
+}
+@media(min-width:851px){
+ #pairStudy:not(.pair-full){height:var(--study-space);min-height:410px}
+ #pairStudy:not(.pair-full) .pair-head{padding:0 0 11px}
+ #pairStudy .pair-grid{grid-template-rows:minmax(210px,1fr) clamp(140px,20dvh,216px)}
+}
+@media(min-width:1191px){
+ .pair-tools button,.pair-tools select,.sh-tools button,.trip-heading button,
+ .trip-buttons button,.trip-tools button,#trip-legend button{font-size:14px}
+ .pair-tools b,.trip-heading b{font-size:16px}
+ .pair-foot span,.pair-foot small{font-size:13px}
+}
+@media(max-width:1100px){
+ :root{--page-gutter:15px}
+ #nav{gap:18px}
+ #nav button{font-size:18px}
+ #modeTools>button{font-size:14px;padding:0 10px}
+ #modeTools #moreStudy{margin-left:4px}
+ .trip-layout .goal{gap:10px;padding:7px 10px}
+ .trip-layout .goal .eyebrow{padding-right:10px}
+ .trip-layout .goal p{font-size:14px}
+ .trip-deck .module,.sh-detail,.walk-copy{font-size:15px}
+ .pair-head button,.pair-head label{font-size:13px}
+}
+@media(max-width:720px){
+ :root{--page-gutter:12px;--study-height:106px}
+ #studyBar{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:9px}
+ #nav{height:46px;gap:22px}
+ #nav button{font-size:17px;height:100%}
+ #modeTools{gap:3px}
+ #modeTools>button{height:36px;padding:0 8px;font-size:13px;gap:3px}
+ #modeTools>button[data-tab],.quick-box{flex:1 1 auto}
+ #modeTools #moreStudy{margin-left:2px}
+ .quick-search{height:36px;padding-inline:10px;gap:6px}
+ #partQuery{font-size:14px}
+ .trip-deck .module h2,.sh-detail h3{font-size:19px}
+ .trip-heading,.trip-buttons,.trip-tools{flex-wrap:wrap}
+ .mind-tree button,.sh-pages button,.sh-functions .sh-pages button{font-size:13px}
+ .at-name b{font-size:14px}
+ .at-goal,.at-article,.walk-copy{font-size:14px}
+}
+@media(max-width:385px){
+ :root{--page-gutter:8px}
+ #modeTools>button{padding:0 4px;font-size:12px}
+ #moreStudy svg{width:12px}
+}

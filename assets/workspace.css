@@ -1,0 +1,95 @@
+/* Search results share the same controls on the board and in the inspector. */
+body[data-view=query] #titlebar #lookup{display:none}
+.quick-box{position:relative}
+.quick-search:after{content:'/';display:grid;place-content:center;width:19px;height:20px;border:1px solid var(--line);border-radius:5px;color:var(--sub);font:14px Consolas,monospace}
+#quickHits,#viewer #matches{
+ position:absolute;inset:calc(100% + 7px) 0 auto;z-index:10;overflow:auto;max-height:min(53dvh,520px);
+ padding:5px;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--line);
+ background:var(--card);border-radius:12px;box-shadow:0 12px 36px #03171c25;
+}
+#quickHits button,#viewer #matches button{display:block;text-align:left;width:100%;border:none;padding:10px;font-size:15px}
+#quickHits button small,#viewer #matches small{margin-left:8px;overflow-wrap:anywhere}
+#quickHits button:hover,#viewer #matches button:hover{background:var(--soft)}
+#viewer #matches{inset:calc(100% + 10px) 7px auto;width:auto;max-height:min(48dvh,380px)}
+#viewer .searchwrap{position:static;min-width:0}
+#viewer .searchwrap input{font-size:15px}
+#viewer #search{height:37px}
+#viewer #back:disabled{display:none}
+
+/* Non-modal: gestures, other components, and the current reading step stay live. */
+:root #viewer,:root.native #viewer[open]{
+ --float-gap:14px;position:fixed;z-index:26;
+ top:calc(var(--hh) + var(--study-height) + 3px);right:var(--float-gap);bottom:auto;left:auto;
+ margin:0;padding:0;width:clamp(365px,28vw,470px);max-width:calc(100vw - var(--float-gap) * 2);
+ height:auto;max-height:calc(var(--study-space) - 8px);
+ min-height:0;border-radius:15px;box-shadow:0 13px 52px #01161f40,0 3px 12px #0c293010;
+}
+:root #viewer.on-left,:root.native #viewer.on-left[open]{left:var(--float-gap);right:auto}
+#viewer .dt{flex:none;gap:5px;padding:11px;display:flex}
+#viewer .dt>button,#closeShelf{width:34px;height:34px;padding:0;flex:none;border:none;font-size:20px}
+#viewer .inspect{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:min(325px,42dvh)}
+#viewer .panel{flex:1;min-height:0;padding:16px 19px 22px;border:0;font-size:16px;line-height:1.72;scrollbar-width:thin}
+#viewer .panel h3{margin:1px 0;font:700 25px/1.35 Consolas,"Microsoft YaHei UI",sans-serif}
+#viewer .panel .purpose{margin:12px 0;padding:12px 14px;border-radius:10px;background:var(--soft);font-size:16px}
+#viewer .panel h4{font-size:16px}
+#viewer .chip,#viewer .panel button,#viewer .panel summary,#viewer .panel td{font-size:14px}
+#viewer .panel .chips{gap:7px}
+#viewer #preview{flex:none;border-bottom:1px solid var(--line2)}
+#preview>summary{font-size:14px;font-weight:600;color:var(--accent);padding:8px 17px;background:var(--paper)}
+#preview .tools{padding:6px 9px;gap:5px}
+#preview .tools>*{font-size:13px;padding:4px 7px}
+#preview .canvas{flex:none;height:clamp(115px,22dvh,270px)}
+#preview #hint{display:none}
+#preview[open]+#detail{min-height:165px}
+.alternate{margin-bottom:12px;color:var(--accent);font-size:14px}
+#viewer:has(#matches:not([hidden])) .inspect{min-height:min(400px,50dvh)}
+#shelf{
+ position:fixed;z-index:17;inset:var(--hh) 0 0;padding:14px var(--page-gutter);
+ display:flex;justify-content:center;align-items:stretch;background:#031d2870
+}
+#shelfPanel{
+ display:flex;flex-direction:column;min-width:0;width:min(100%,1590px);background:var(--bg);
+ box-shadow:0 20px 60px #0119203d;border:1px solid var(--line);
+ border-radius:17px;overflow:hidden;font-size:16px
+}
+.shelf-hd,#resourceTabs{display:flex;align-items:center;gap:10px}
+.shelf-hd{justify-content:space-between;flex:none;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px}
+#resourceTabs{overflow-x:auto;scrollbar-width:thin}
+#resourceTabs button{font-size:15px;white-space:nowrap;flex:none}
+#resourceTabs button:not(.sel){border-color:transparent}
+#resourceBody{padding:18px 22px 28px;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
+#resourceBody .reader>.modList{top:0;max-height:calc(100dvh - var(--hh) - 148px)}
+#resourceBody :is(.row.switch,.portGroup){margin-top:12px}
+#resourceBody .atlas{min-width:0}
+#resourceBody .at-full{top:var(--hh)}
+#resourceBody .at-actions button{font-size:14px}
+#resourceBody :is(h2,.row.switch):first-child{margin-bottom:12px}
+#resourceBody :is(.chip,.portRow,.trace,.fold summary){font-size:15px}
+body:has(#shelf:not([hidden])){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+ #quickHits:not([hidden]),#shelf:not([hidden]) #shelfPanel{animation:rise .15s ease-out}
+ #viewer[open] .dt,#viewer[open] .inspect{animation:rise .14s ease-out}
+}
+@media(max-width:760px){
+ .shelf-hd,#resourceTabs{gap:4px}
+ #resourceTabs button{font-size:14px;padding:6px 8px}
+ #shelf{padding:6px}
+ .shelf-hd,#resourceBody{padding:10px}
+ #viewer #swap,.quick-search:after{display:none}
+ :root #viewer,:root.native #viewer[open],:root #viewer.on-left,:root.native #viewer.on-left[open]{
+   --float-gap:6px;inset:auto var(--float-gap) var(--float-gap);width:auto;max-height:50dvh
+ }
+ #viewer .inspect,#viewer:has(#matches:not([hidden])) .inspect{min-height:0;height:calc(50dvh - 61px)}
+ #viewer #matches{max-height:calc(50dvh - 80px)}
+ #quickHits{width:min(95vw,410px)}
+ #shelfPanel{border-radius:12px}
+ #resourceBody .reader>.modList{max-height:12rem}
+}
+@media print{
+ #viewer,#shelf{display:none!important}
+}
+@media(min-width:761px){
+ body[data-view=pair] #viewer[open],:root.native body[data-view=pair] #viewer[open]{
+  top:calc(var(--hh) + var(--study-height) + 61px);max-height:calc(var(--study-space) - 63px)
+ }
+}

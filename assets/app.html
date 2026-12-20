@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="APP_ICON_URL"><title>PCB Learn</title>
+<script>
+// Apply the saved palette before the inline board data is parsed.
+{
+ let theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+ try{
+  const saved=localStorage.getItem('pcb-theme');
+  if(saved==='light'||saved==='dark')theme=saved;
+ }catch{}
+ document.documentElement.dataset.theme=theme;
+}
+</script>
+<style>/* THEME */</style></head>
+<body>
+<script type="application/json" id="dataset"><!-- DATA --></script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="pictures"></defs></svg>
+<header id="titlebar">
+ <button id="menu" aria-label="工程列表" aria-expanded="false" aria-controls="side" title="展开或收起工程列表">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16M12.5 9H18m-5.5 4H16"/></svg>
+ </button>
+ <a id="home" title="PCB Learn 首页" aria-label="PCB Learn 首页">
+  <img alt="" src="APP_ICON_URL" width="29" height="29" draggable="false">
+
+ </a>
+ <h1 id="boardTitle"></h1>
+ <span class="push"></span>
+ <div class="board-tools" role="group" aria-label="PCB Learn 工具">
+  <button id="lookup" title="查零件、引脚或网络 (/)" aria-label="查零件、引脚或网络" aria-keyshortcuts="/" aria-haspopup="dialog" aria-controls="viewer">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span class="tool-label">搜索零件、引脚或网络</span><kbd aria-hidden="true">/</kbd>
+  </button>
+  <button id="theme" aria-label="切换阅读模式">
+   <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg>
+   <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </button>
+  <a id="export" class="btn" title="导出讲义" aria-label="导出讲义" hidden>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 3v12m-5-5 5 5 5-5"/></svg><span class="tool-label">导出讲义</span>
+  </a>
+  <button id="add" title="导入工程" aria-label="导入工程" aria-haspopup="dialog" aria-controls="upload" hidden>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg><span class="tool-label">导入工程</span>
+  </button>
+ </div>
+ <div id="windowSlot">
+  <div id="windowControls" role="group" aria-label="窗口控制">
+   <button id="winMin" class="win-button" aria-label="最小化" title="最小化"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5h11"/></svg></button>
+   <button id="winMax" class="win-button" aria-label="最大化" title="最大化"><svg viewBox="0 0 16 16" aria-hidden="true">
+    <rect class="maximize" x="3" y="3" width="10" height="10" rx=".8"/>
+    <g class="restore"><rect x="2.5" y="5.5" width="8" height="8" rx=".8"/><path d="M5.5 5.5V3.3a.8.8 0 0 1 .8-.8h6.4a.8.8 0 0 1 .8.8v6.4a.8.8 0 0 1-.8.8h-2.2"/></g>
+   </svg></button>
+   <button id="winClose" class="win-button" aria-label="关闭窗口" title="关闭窗口"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button>
+  </div>
+ </div>
+</header>
+<div id="layout"><aside id="side"></aside><main>
+<div id="heading" hidden></div>
+<div id="studyBar"><nav id="nav" aria-label="学习方式"></nav><div id="modeTools"></div></div>
+<div id="content"></div>
+</main></div>
+<dialog id="upload"><div class="row"><h2>导入 PCB 工程</h2><span class="push"></span><button id="cancel">关闭 ×</button></div>
+<p>选择嘉立创 EDA 专业版工程。每块板独立分析，保留原文件。</p>
+<input id="files" type="file" accept=".epro,.epro2" multiple hidden>
+<button id="drop"><strong>拖放文件到这里，或点击选择</strong><br>.epro　/　.epro2　 ·　支持多选，每份不超过 64 MB</button>
+<div id="job" role="status"></div>
+<p class="hint">分析在本机运行。根据型号、脚名和连接推测功能，无法从图纸判断的内容会单独注明。导入结果保存在本机。</p></dialog>
+<div id="dragveil" hidden>松开鼠标，开始分析</div>
+<div id="shelf" hidden>
+ <section id="shelfPanel" aria-label="展开资料"><div class="shelf-hd"><div id="resourceTabs"></div><button id="closeShelf" aria-label="收起资料" title="收起资料 (Esc)">×</button></div><div id="resourceBody"></div></section>
+</div>
+<dialog id="viewer" aria-label="查零件和连线">
+<div class="dt"><button id="back" aria-label="上一条" title="上一条">←</button><div class="searchwrap"><input id="search" autocomplete="off" placeholder="输入零件名、线名或编号.脚号" aria-label="查图搜索"><div id="matches" hidden></div></div><button id="swap" title="移到另一侧" aria-label="移到另一侧">⇄</button><button id="close" title="关闭详情 (Esc)" aria-label="关闭详情">×</button></div>
+<div class="inspect"><details id="preview"><summary>局部图纸</summary><div class="graphics">
+<div class="tools"><select id="layer" aria-label="选择简图或图纸"></select><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="locate">定位</button><button id="whole">全图</button></div>
+<div class="canvas" id="canvas" tabindex="0" aria-label="可拖动、缩放的电路图"><svg id="lens"></svg></div>
+<div class="hint" id="hint"></div></div></details>
+<div class="panel" id="detail"></div></div></dialog>
+<script>/* CODE */</script></body></html>
