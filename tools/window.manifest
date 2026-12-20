@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" version="1.0.0.0" name="PCB.Learn.Open.Reader" processorArchitecture="amd64"/>
-  <description>PCB Learn · PCB 学习台</description>
+  <assemblyIdentity type="win32" version="1.0.0.0" name="TraceCat.Open.Reader" processorArchitecture="amd64"/>
+  <description>TraceCat · PCB 学习台</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>

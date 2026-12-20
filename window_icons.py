@@ -20,7 +20,7 @@ def is_reader(hwnd):
     try:
         if win32gui.GetClassName(hwnd) != "Chrome_WidgetWin_1":
             return False
-        if not win32gui.GetWindowText(hwnd).endswith(" · PCB Learn"):
+        if not win32gui.GetWindowText(hwnd).endswith(" · TraceCat"):
             return False
         store = propsys.SHGetPropertyStoreForWindow(hwnd, propsys.IID_IPropertyStore)
         app_id = store.GetValue(_APP_ID).GetValue() or ""
@@ -44,7 +44,7 @@ def reader_windows():
 @lru_cache(maxsize=None)
 def load_icon(size):
     """Share one HICON per pixel size until the local server exits."""
-    source = sys.executable if getattr(sys, "frozen", False) else Path(__file__).parent / "artwork" / "pcb-learn.ico"
+    source = sys.executable if getattr(sys, "frozen", False) else Path(__file__).parent / "artwork" / "tracecat.ico"
     icon = ctypes.c_void_p()
     result = ctypes.windll.shell32.SHDefExtractIconW(str(source), 0, 0, ctypes.byref(icon), None, size)
     if result != 0 or not icon.value:

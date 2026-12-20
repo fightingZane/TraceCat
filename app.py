@@ -62,7 +62,7 @@ class LocalHandler(BaseHTTPRequestHandler):
         if not self.allowed():return self.send_data({},403)
         self.server.active=time.monotonic()
         url=urlsplit(self.path)
-        if url.path=='/ping':return self.send_data({'app':'PCB-Learn-Open','version':VERSION})
+        if url.path=='/ping':return self.send_data({'app':'TraceCat-Open','version':VERSION})
         if url.path=='/favicon.ico':
             from library import ASSETS
             return self.send_data((ASSETS/'icon.png').read_bytes(),200,'image/png')
@@ -74,7 +74,7 @@ class LocalHandler(BaseHTTPRequestHandler):
             body=webpage(key,export,standalone=export)
             if not export and self.server.window_icons:
                 self.server.window_icons.page_loaded()
-            return self.send_data(body,200,'text/html; charset=utf-8',('PCB Learn_'+key+'.html') if export else None)
+            return self.send_data(body,200,'text/html; charset=utf-8',('TraceCat_'+key+'.html') if export else None)
         except KeyError:
             return self.send_data({'error':'未找到这份板图。请回到应用首页。'},404)
 
@@ -130,7 +130,7 @@ def main():
             try:
                 conn.request('GET','/ping')
                 peer=json.loads(conn.getresponse().read(1000))
-                if peer.get('app')=='PCB-Learn-Open' and peer.get('version')==VERSION:
+                if peer.get('app')=='TraceCat-Open' and peer.get('version')==VERSION:
                     open_secondary(f'http://127.0.0.1:{port}/?b={key}')
                     return
             except (OSError,ValueError,AttributeError,http.client.HTTPException):pass
@@ -166,5 +166,5 @@ if __name__=='__main__':
     except Exception as e:
         if sys.platform=='win32' and getattr(sys,'frozen',False):
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None,'无法启动。'+str(e)[:180],'PCB Learn',16)
+            ctypes.windll.user32.MessageBoxW(None,'无法启动。'+str(e)[:180],'TraceCat',16)
         else:raise

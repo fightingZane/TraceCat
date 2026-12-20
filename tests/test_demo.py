@@ -28,6 +28,14 @@ class DemoTest(TestCase):
         homes.start()
         self.addCleanup(homes.stop)
 
+    def test_public_identity(self):
+        for offline in (False, True):
+            page = library.webpage("demo", offline=offline)
+            self.assertIn(b'aria-label="TraceCat"', page)
+            self.assertNotIn(b'APP_ICON_URL', page)
+            self.assertNotIn(b'APP_WORDMARK', page)
+            self.assertEqual(payload(page)["catalog"], [demo.META])
+
     def test_linked_pads(self):
         data = library.lookup("demo")
         self.assertEqual(data["meta"], demo.META)

@@ -1,8 +1,24 @@
-# PCB Learn
+<div align="center">
 
-在同一屏看原理图和 PCB，点一个引脚，两张图同步高亮。支持导入嘉立创 EDA 专业版的 `.epro` 和 `.epro2` 工程。本地解析，支持离线讲义，无需模型密钥。
+<img src="artwork/tracecat.png" width="82" height="82" alt="TraceCat">
 
-![双灯指示板的对照讲解，两张图同步标出按键、限流电阻和黄灯，注释指向 R2](docs/demo.png)
+# TraceCat
+
+**点一下原理图上的引脚，在 PCB 上找到同一根线。**
+
+[![下载 TraceCat.exe · Windows x64](docs/download.svg)](https://github.com/fightingZane/TraceCat/releases/latest/download/TraceCat.exe)
+
+[下载 30 秒宣传片](https://github.com/fightingZane/TraceCat/releases/download/v1.0.0/TraceCat.mp4)　·　[版本说明与文件校验](https://github.com/fightingZane/TraceCat/releases/latest)　·　[从源码运行](#从源码运行)
+
+[![点击下载完整宣传片，查看双灯板元件查询与同步追线演示](docs/preview.gif)](https://github.com/fightingZane/TraceCat/releases/download/v1.0.0/TraceCat.mp4)
+
+</div>
+
+## 双击就能开始
+
+下载 [TraceCat.exe](https://github.com/fightingZane/TraceCat/releases/latest/download/TraceCat.exe)，在 Windows x64 上双击运行。无需安装 Python 或配置模型密钥。程序优先使用系统 WebView2，无法启动独立窗口时会尝试本机浏览器。
+
+第一次打开会看到一块虚构的双灯指示板。也可以把嘉立创 EDA 专业版的 `.epro` 或 `.epro2` 文件拖进窗口，在本机完成解析，再导出可离线打开的 HTML 讲义。
 
 ## 从一个按键开始
 
@@ -12,6 +28,8 @@
 2. 进入 **原理讲解 → PCB 讲解**，点「按下才亮的黄灯」。画面自动移到开关。点「下一段」，跟着注释看电流怎样从 `SW1` 的 2 脚经过限流电阻 `R2`，到达黄灯 `LED2` 的正极。「展开原理」可以查看具体引脚和走线。
 3. 在 **原理图讲解** 选「两条并联支路」这页，点「按键支路」。对照上方的「常亮支路」，可以看到绿灯的电流绕开了开关，所以松开按键只会切断黄灯的回路。
 4. 在 **对照讲解** 的「功能目录」选「按下才亮的黄灯」。用「按功能」看一段电路，切到「逐线看」核对 `SW_OUT` 如何连接 `SW1.2` 和 `R2.1`。点任一侧的引脚或线，另一侧会自动定位。关掉「自动跟随」可以只看高亮。关闭查询浮窗会回到原步骤。
+
+![双灯指示板的对照讲解，两张图同步标出按键、限流电阻和黄灯，注释指向 R2](docs/demo.png)
 
 | 想做什么 | 从哪里进 |
 | --- | --- |
@@ -26,8 +44,8 @@
 推荐使用 Windows 11 x64、Python 3.13 和 PowerShell。首次启动时，未构建桌面窗口的源码版使用本机浏览器。
 
 ```powershell
-git clone https://github.com/fightingZane/PCB-Learn.git
-cd PCB-Learn
+git clone https://github.com/fightingZane/TraceCat.git
+cd TraceCat
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe app.py
@@ -59,7 +77,7 @@ dotnet add build/sdk package Microsoft.Web.WebView2 --version 1.0.4370.26
 .\.venv\Scripts\python.exe -B tools/build.py
 ```
 
-生成的程序位于 `dist/PCB-Learn-Open.exe`。WebView2 窗口不可用时会尝试系统浏览器。
+生成的程序位于 `dist/TraceCat.exe`。WebView2 窗口不可用时会尝试系统浏览器。
 
 ## 数据与判断边界
 

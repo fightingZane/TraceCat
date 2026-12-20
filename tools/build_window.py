@@ -28,7 +28,7 @@ def build():
         compiler, "/nologo", "/target:winexe", "/platform:x64", "/optimize+",
         "/codepage:65001", "/warnaserror+", "/reference:System.Windows.Forms.dll",
         "/reference:System.Drawing.dll", *[f"/reference:{path}" for path in references],
-        f"/win32icon:{ROOT / 'artwork/pcb-learn.ico'}", f"/win32manifest:{ROOT / 'tools/window.manifest'}",
+        f"/win32icon:{ROOT / 'artwork/tracecat.ico'}", f"/win32manifest:{ROOT / 'tools/window.manifest'}",
         f"/out:{exe}", ROOT / "tools/ReaderWindow.cs"
     ], cwd=ROOT, check=True)
     for file in files:

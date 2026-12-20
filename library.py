@@ -127,9 +127,10 @@ def import_file(name,content):
 
 
 def embed_brand(template):
-    """Embed the icon in both the reader and standalone HTML."""
+    """Embed the icon and wordmark in both the reader and standalone HTML."""
     icon = 'data:image/png;base64,' + base64.b64encode((ASSETS / 'icon.png').read_bytes()).decode('ascii')
-    return template.replace('APP_ICON_URL', icon)
+    wordmark = (ASSETS / 'tracecat.svg').read_text('utf8')
+    return template.replace('APP_ICON_URL', icon).replace('<!-- APP_WORDMARK -->', wordmark)
 
 
 def webpage(key,offline=False,standalone=False):

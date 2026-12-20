@@ -202,7 +202,7 @@ function libraryList(items){
  })
 }
 function topView(){
- document.title=meta.title+' · PCB Learn';
+ document.title=meta.title+' · TraceCat';
  initTitlebar();
  $('home').href=offline?(catalog.length>1?'index.html':location.href.split('#')[0]+'#overview'):link('demo');
  const added=catalog.filter(v=>!v.curated), examples=catalog.filter(v=>v.curated);
@@ -248,7 +248,7 @@ async function readFiles(files){
    count+=data.items.length;first=data.items[0].id;
    for(const m of data.items)if(!available.has(m.id)){catalog.push(m);available.add(m.id)}
   }catch(err){
-   failed=true;result+='<div class="alert">'+esc(file.name)+'　'+esc(err.message==='Failed to fetch'?'与本机应用的连接已中断，请重新启动 PCB Learn。':err.message)+'</div>'
+   failed=true;result+='<div class="alert">'+esc(file.name)+'　'+esc(err.message==='Failed to fetch'?'与本机应用的连接已中断，请重新启动 TraceCat。':err.message)+'</div>'
   }
  }
  busy=false;$('files').value='';$('drop').disabled=false;$('cancel').disabled=false;

@@ -8,8 +8,9 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("PCB Learn")]
-[assembly: AssemblyProduct("PCB Learn · PCB 学习台")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyTitle("TraceCat")]
+[assembly: AssemblyProduct("TraceCat · PCB 学习台")]
 
 internal static class Program
 {
@@ -36,9 +37,9 @@ internal static class Program
                 !Uri.TryCreate(args[0], UriKind.Absolute, out url) || url.Host != "127.0.0.1" ||
                 url.UserInfo.Length != 0 || url.Port < 1 || url.AbsolutePath != "/" ||
                 !args[0].StartsWith("http://127.0.0.1:" + url.Port + "/", StringComparison.Ordinal))
-                throw new ArgumentException("Expected the PCB-Learn-Open loopback URL.");
+                throw new ArgumentException("Expected the TraceCat loopback URL.");
 
-            SetCurrentProcessExplicitAppUserModelID(Environment.GetEnvironmentVariable("PCB_LEARN_OPEN_APP_ID") ?? "PCB.Learn.Open.Reader");
+            SetCurrentProcessExplicitAppUserModelID(Environment.GetEnvironmentVariable("PCB_LEARN_OPEN_APP_ID") ?? "TraceCat.Open.Reader");
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (sender, e) => Fail(e.Exception);
             Application.EnableVisualStyles();
@@ -101,7 +102,7 @@ internal sealed class ReaderWindow : Form
     {
         startUrl = url;
         profile = userDataFolder;
-        Text = "PCB Learn";
+        Text = "TraceCat";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         AutoScaleMode = AutoScaleMode.None;
         StartPosition = FormStartPosition.Manual;

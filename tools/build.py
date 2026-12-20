@@ -7,12 +7,13 @@ root=Path(__file__).resolve().parents[1]
 os.chdir(root)
 build=root/'build'
 build.mkdir(exist_ok=True)
-icon=root/'artwork'/'pcb-learn.ico'
-app_name='PCB-Learn-Open'
+icon=root/'artwork'/'tracecat.ico'
+app_name='TraceCat'
 build_host()
 output=Path(os.environ.get('PCB_LEARN_OPEN_DIST',root/'dist'))
 cmd=[sys.executable,'-B','-m','PyInstaller','--windowed','--onefile','--noconfirm',
      '--name',app_name,'--distpath',str(output),'--add-data',str(build/'window')+';host','--specpath','build','--log-level','WARN','--icon',str(icon),
+     '--version-file',str(root/'tools/version.txt'),
      '--add-data',str(root/'assets')+';assets']
 for mod in ('numpy','matplotlib','tkinter','IPython','pytest','PyQt5','PySide6','scipy','pandas','torch','cv2','sklearn','cryptography'):
     cmd+=['--exclude-module',mod]

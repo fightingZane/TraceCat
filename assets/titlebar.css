@@ -4,12 +4,12 @@
  gap:8px;padding:0 13px;user-select:none;
  background:var(--card);color:var(--txt);
 }
-#titlebar svg:not(.app-wordmark),#windowControls svg{
+#titlebar svg:not(.tracecat-wordmark),#windowControls svg{
  display:block;width:19px;height:19px;fill:none;stroke:currentColor;
  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
 }
 #home{display:flex;align-items:center;gap:7px;flex:none;border-radius:8px}
-#home .app-wordmark{display:block;pointer-events:none}
+#home .tracecat-wordmark{display:block;pointer-events:none}
 #home img{display:block;transition:transform .16s ease-out}
 #home:hover img{transform:translateY(-1px)}
 #home:active img{transform:scale(.94)}
@@ -93,7 +93,7 @@
  #titlebar .board-tools{gap:2px}
  #boardTitle{font-size:15px;padding-left:9px}
  #home img{width:26px;height:26px}
- #home .app-wordmark{width:70px}
+ #home .tracecat-wordmark{width:70px}
  #titlebar #lookup kbd{display:none}
  #titlebar #lookup{width:var(--tool-size);margin-right:0;padding:0;background:transparent;border-color:transparent}
  :root{--caption-width:36px}
@@ -101,7 +101,7 @@
  .native .sh-full .sh-board{top:calc(var(--hh) + 4px)}
 }
 @media(max-width:558px){
- #home .app-wordmark{display:none}
+ #home .tracecat-wordmark{display:none}
  #boardTitle{border:0;margin-left:0;padding-left:0}
 }
 @media(max-width:540px){
